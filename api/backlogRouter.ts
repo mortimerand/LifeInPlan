@@ -8,7 +8,7 @@ import {
   ITEM_STATUSES,
   type ItemStatus,
 } from "@contracts/types";
-import { backlogItems, userSettings } from "@db/schema";
+import { backlogItems, goals, userSettings } from "@db/schema";
 import { createRouter, authedQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 
@@ -30,18 +30,22 @@ export const backlogRouter = createRouter({
     const db = getDb();
     const [items, visibleLimit] = await Promise.all([
       db
-        .select()
+        .select({ item: backlogItems, goalTitle: goals.title })
         .from(backlogItems)
+        .leftJoin(goals, eq(backlogItems.goalId, goals.id))
         .where(
           and(
             eq(backlogItems.userId, ctx.user.id),
-            eq(backlogItems.status, "active"),
-          ),
+            eq(backlogItems.status, "active")
+          )
         )
         .orderBy(asc(backlogItems.sortOrder), asc(backlogItems.id)),
       visibleLimitFor(ctx.user.id),
     ]);
-    return partitionBacklog(items, visibleLimit);
+    return partitionBacklog(
+      items.map(row => ({ ...row.item, goalTitle: row.goalTitle })),
+      visibleLimit
+    );
   }),
 
   ended: authedQuery.query(({ ctx }) =>
@@ -51,17 +55,42 @@ export const backlogRouter = createRouter({
       .where(
         and(
           eq(backlogItems.userId, ctx.user.id),
-          ne(backlogItems.status, "active"),
-        ),
+          ne(backlogItems.status, "active")
+        )
       )
-      .orderBy(desc(backlogItems.updatedAt), desc(backlogItems.id)),
+      .orderBy(desc(backlogItems.updatedAt), desc(backlogItems.id))
   ),
 
   create: authedQuery
-    .input(z.object({ content: contentSchema, dueDate: dateSchema.optional() }))
+    .input(
+      z.object({
+        content: contentSchema,
+        dueDate: dateSchema.optional(),
+        goalId: z.uuid().optional(),
+      })
+    )
     .mutation(async ({ ctx, input }) => {
       const db = getDb();
-      return db.transaction(async (tx) => {
+      return db.transaction(async tx => {
+        if (input.goalId) {
+          const [goal] = await tx
+            .select({ id: goals.id })
+            .from(goals)
+            .where(
+              and(
+                eq(goals.id, input.goalId),
+                eq(goals.userId, ctx.user.id),
+                eq(goals.status, "active")
+              )
+            )
+            .limit(1);
+          if (!goal) {
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "目标不存在或已结束",
+            });
+          }
+        }
         const visibleLimit = await visibleLimitFor(ctx.user.id);
         const [position] = await tx
           .select({
@@ -72,8 +101,8 @@ export const backlogRouter = createRouter({
           .where(
             and(
               eq(backlogItems.userId, ctx.user.id),
-              eq(backlogItems.status, "active"),
-            ),
+              eq(backlogItems.status, "active")
+            )
           );
         const [item] = await tx
           .insert(backlogItems)
@@ -81,13 +110,16 @@ export const backlogRouter = createRouter({
             userId: ctx.user.id,
             content: input.content,
             dueDate: input.dueDate,
+            goalId: input.goalId ?? null,
             sortOrder: (position.maximum ?? 0) + 10,
           })
           .returning();
         return {
           item,
           placement:
-            position.total >= visibleLimit ? ("remaining" as const) : ("visible" as const),
+            position.total >= visibleLimit
+              ? ("remaining" as const)
+              : ("visible" as const),
         };
       });
     }),
@@ -98,7 +130,7 @@ export const backlogRouter = createRouter({
         id: z.uuid(),
         content: contentSchema,
         dueDate: dateSchema.nullable(),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const [item] = await getDb()
@@ -112,12 +144,15 @@ export const backlogRouter = createRouter({
           and(
             eq(backlogItems.id, input.id),
             eq(backlogItems.userId, ctx.user.id),
-            eq(backlogItems.status, "active"),
-          ),
+            eq(backlogItems.status, "active")
+          )
         )
         .returning();
       if (!item) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "待办不存在或已结束" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "待办不存在或已结束",
+        });
       }
       return item;
     }),
@@ -126,15 +161,15 @@ export const backlogRouter = createRouter({
     .input(z.object({ id: z.uuid(), status: statusSchema }))
     .mutation(async ({ ctx, input }) => {
       const db = getDb();
-      return db.transaction(async (tx) => {
+      return db.transaction(async tx => {
         const [existing] = await tx
           .select()
           .from(backlogItems)
           .where(
             and(
               eq(backlogItems.id, input.id),
-              eq(backlogItems.userId, ctx.user.id),
-            ),
+              eq(backlogItems.userId, ctx.user.id)
+            )
           )
           .limit(1);
         if (!existing) {
@@ -151,8 +186,8 @@ export const backlogRouter = createRouter({
             .where(
               and(
                 eq(backlogItems.userId, ctx.user.id),
-                eq(backlogItems.status, "active"),
-              ),
+                eq(backlogItems.status, "active")
+              )
             );
           sortOrder = (position.maximum ?? 0) + 10;
         }

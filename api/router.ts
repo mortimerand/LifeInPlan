@@ -2,6 +2,7 @@ import { createRouter, publicQuery } from "./middleware";
 import { archiveRouter } from "./archiveRouter";
 import { authRouter } from "./authRouter";
 import { backlogRouter } from "./backlogRouter";
+import { goalsRouter } from "./goalsRouter";
 import { plansRouter } from "./plansRouter";
 import { settingsRouter } from "./settingsRouter";
 
@@ -10,6 +11,7 @@ export const appRouter = createRouter({
   archive: archiveRouter,
   auth: authRouter,
   backlog: backlogRouter,
+  goals: goalsRouter,
   plans: plansRouter,
   settings: settingsRouter,
 });

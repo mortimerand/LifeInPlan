@@ -1,4 +1,11 @@
-import { Archive, BookOpen, ListTodo, LogOut, Settings } from "lucide-react";
+import {
+  Archive,
+  BookOpen,
+  Flag,
+  ListTodo,
+  LogOut,
+  Settings,
+} from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -15,6 +22,7 @@ import { trpc } from "@/providers/trpc";
 const NAV_ITEMS = [
   { to: "/plan/today", label: "日计划", icon: BookOpen, match: "/plan" },
   { to: "/backlog", label: "待办", icon: ListTodo, match: "/backlog" },
+  { to: "/goals", label: "目标", icon: Flag, match: "/goals" },
   { to: "/archive", label: "归档", icon: Archive, match: "/archive" },
   { to: "/settings", label: "设置", icon: Settings, match: "/settings" },
 ] as const;
@@ -129,6 +137,12 @@ export function AppShell() {
                   {me.data?.email}
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DropdownMenuItem asChild className="min-h-11 cursor-pointer">
+                  <Link to="/goals">
+                    <Flag aria-hidden="true" />
+                    目标
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem
                   className="min-h-11 cursor-pointer"
                   disabled={logout.isPending}

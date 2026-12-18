@@ -334,6 +334,11 @@ function BacklogRow({
         <p className="whitespace-pre-wrap break-words leading-relaxed">
           {item.content}
         </p>
+        {item.goalTitle && (
+          <p className="mt-1 text-sm text-muted-foreground">
+            目标：{item.goalTitle}
+          </p>
+        )}
         {item.dueDate && (
           <p className="mt-1 text-sm text-muted-foreground">
             截止 {item.dueDate}

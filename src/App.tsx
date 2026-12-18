@@ -4,6 +4,8 @@ import { addDays, localDateKey } from "@contracts/dates";
 import { AuthGuard } from "@/components/AuthGuard";
 import { AppShell } from "@/components/AppShell";
 import ArchivePage from "@/pages/Archive";
+import GoalDetailPage from "@/pages/GoalDetail";
+import GoalsPage from "@/pages/Goals";
 import Home from "@/pages/Home";
 import LoginPage from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
@@ -45,6 +47,8 @@ export default function App() {
             path="/backlog"
             element={<Home section="backlog" day="today" />}
           />
+          <Route path="/goals" element={<GoalsPage />} />
+          <Route path="/goals/:id" element={<GoalDetailPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
