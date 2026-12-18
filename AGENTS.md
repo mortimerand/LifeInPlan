@@ -8,7 +8,7 @@ LifeInPlan（`lifeinplan`，私有 ESM 单仓库全栈 TypeScript 应用）是�
 
 产品只有两个主区域：
 
-- **日计划**：按固定时段模板生成快照，未来可编辑自由文本，当天只能勾选/取消勾选，过去完全只读。
+- **日计划**：按固定时段模板生成快照，仅明天可编辑自由文本，当天只能勾选/取消勾选，过去通过归档只读查看。
 - **待办**：保存尚未完成的事，支持新增、编辑、完成、放弃和恢复；默认展示前 20 条进行中待办（当前视野），其余折叠并显示真实总量。
 
 目标（`goals`）与周期惯例（`routine_rules`）只是待办的来源，不构成独立的管理中心。两者与日计划不建立外键关联，也不同步状态。
@@ -18,14 +18,16 @@ LifeInPlan（`lifeinplan`，私有 ESM 单仓库全栈 TypeScript 应用）是�
 - 邮箱注册、登录、退出；随机会话令牌 + HttpOnly Cookie。
 - PostgreSQL 持久化，所有业务查询按用户隔离。
 - 注册时在单个事务中创建用户设置、默认时段模板及模板时段。
-- 今天/未来日计划按需生成（含模板时段快照）、未来正文保存、今天勾选、过去只读且不补建。
+- 日计划仅「今天／明天」：按需生成（含模板时段快照），明天正文保存，今天勾选，过去不补建且仅能通过归档只读查看，后天及更远日期拒绝。
 - 普通待办新增、编辑、完成、放弃、恢复；当前视野分区与折叠区提示。
-- 桌面双栏、移动端单栏 +“日计划／待办”底部主导航。
+- 归档（archive.list）：聚合过去日计划与已结束待办，支持四类筛选与分页，过去计划只读、已结束待办可恢复。
+- 设置：账号信息、当前视野数量修改（settings.get/update）。
+- 桌面左侧导航 + 双栏主界面，移动端单栏 +「日计划／待办」底部主导航，归档与设置为辅助入口。
 - 基础 PWA、Vitest 单元测试、Drizzle 迁移、Docker Compose 部署。
 
 ### 尚未实现（勿当作已有功能）
 
-- 目标与单层子待办、目标单向级联确认、周期惯例生成进程、手动排序、模板与账号设置编辑：数据表已建好，但尚无对应 tRPC 路由和界面。
+- 目标与单层子待办、目标单向级联确认、周期惯例生成进程、手动排序、固定时段模板编辑：数据表已建好，但尚无对应 tRPC 路由和界面。
 - 登录/注册限流、HTTPS 反向代理配置、数据库备份与恢复演练、原生 App（规划使用 Expo / React Native）。
 
 ## 技术栈与运行时架构
@@ -43,9 +45,9 @@ LifeInPlan（`lifeinplan`，私有 ESM 单仓库全栈 TypeScript 应用）是�
 
 ```text
 ├─ src/                     React 网页端
-│  ├─ components/           业务组件（AppHeader、AuthGuard、DateNavigator、DailyPlanPanel、BacklogPanel）
+│  ├─ components/           业务组件（AppShell、AuthGuard、DailyPlanPanel、BacklogPanel）
 │  │  └─ ui/                shadcn/ui 基础组件
-│  ├─ pages/                Login.tsx、Home.tsx、NotFound.tsx
+│  ├─ pages/                Login.tsx、Home.tsx、Archive.tsx、Settings.tsx、NotFound.tsx
 │  ├─ providers/trpc.tsx    tRPC React 客户端与 QueryClient
 │  ├─ lib/                  前端日志（logger.ts）与样式工具（utils.ts 的 cn）
 │  └─ hooks/                通用 Hook（use-mobile.ts）
@@ -56,6 +58,8 @@ LifeInPlan（`lifeinplan`，私有 ESM 单仓库全栈 TypeScript 应用）是�
 │  ├─ context.ts            从会话 Cookie 解析当前用户
 │  ├─ authRouter.ts         注册、登录、退出、me
 │  ├─ backlogRouter.ts      待办 list、ended、create、update、setStatus
+│  ├─ archiveRouter.ts      归档 archive.list（过去日计划 + 已结束待办聚合、筛选、分页）
+│  ├─ settingsRouter.ts     设置 get、update（当前视野数量）
 │  ├─ plansRouter.ts        日计划 getOrCreate、getByDate、saveFutureContent、setTodaySlotDone
 │  ├─ lib/                  环境变量、scrypt 密码、会话、日志与脱敏、静态文件服务
 │  └─ queries/              Drizzle 连接（connection.ts）与计划查询（plans.ts）
@@ -124,14 +128,14 @@ Compose 会依次启动 `db`、执行一次性 `migrate` 服务，再启动 `app
 
 1. **无删除原则**：目标与待办只有 `active / completed / abandoned` 三种状态，只提供完成、放弃、恢复，不提供删除、清空或滑动删除。
 2. **日计划与待办独立**：`daily_slots` 只保存自由文本快照，绝不新增 `goal_id`、`backlog_item_id`、`routine_id` 字段，也不做状态联动或自动结转。
-3. **日期写权限**：未来可改正文、不可勾选；今天只读正文、只可勾选；过去完全只读且不补建计划。
+3. **日期写权限**：日计划仅「今天／明天」两个入口。明天可改正文、不可勾选；今天只读正文、只可勾选；过去不补建，只能在归档中只读查看；后天及更远日期（beyond_v1_scope）拒绝创建、编辑与浏览。
 4. **当前视野**：按 `sort_order, id` 排序，默认前 20 条为 `visibleItems`，其余为 `remainingItems`，始终返回真实 `activeTotal`；恢复待办时追加到进行中列表末尾。
 5. **目标单向级联（后续实现时遵循）**：子待办状态变化不反推目标；目标完成/放弃时若存在进行中子待办，须先提示并经用户确认（`confirmActiveChildren`）后在单事务中级联。
 
 ## 测试说明
 
 - 测试框架为 Vitest，Node 环境，配置见 `vitest.config.ts`，匹配 `api/**/*.test.ts` 与 `contracts/**/*.test.ts`。
-- 现有测试：`contracts/dates.test.ts`（时区、日期校验、闰年、计划日期权限）、`contracts/backlog.test.ts`（19/20/21 条视野边界）、`api/lib/password.test.ts`（scrypt 哈希与校验）。
+- 现有测试：`contracts/dates.test.ts`（时区、日期校验、闰年、明天编辑权限与超范围拒绝）、`contracts/backlog.test.ts`（19/20/21 条视野边界）、`contracts/archive.test.ts`（归档合并排序、筛选与分页边界）、`api/lib/password.test.ts`（scrypt 哈希与校验）。
 - 新增纯业务规则（日期计算、状态转换、视野分区、排序）优先放在 `contracts/` 或独立纯函数中并补充单元测试；修改 schema、接口或权限规则时同步更新迁移、测试和文档。端到端测试（如 Playwright）尚未接入。
 
 ## 安全与部署注意事项

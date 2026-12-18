@@ -53,3 +53,5 @@ build/
 # Server inventory & local deployment config
 deploy/servers.yml
 deploy/servers.local.yml
+# Product docs & prototypes
+docs/

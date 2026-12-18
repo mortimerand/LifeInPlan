@@ -6,12 +6,14 @@ export const DATE_KEY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export function isDateKey(value: string): boolean {
   if (!DATE_KEY_PATTERN.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value
+  );
 }
 
 export function localDateKey(
   instant = new Date(),
-  timeZone = DEFAULT_TIMEZONE,
+  timeZone = DEFAULT_TIMEZONE
 ): string {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone,
@@ -19,7 +21,7 @@ export function localDateKey(
     month: "2-digit",
     day: "2-digit",
   }).formatToParts(instant);
-  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return `${values.year}-${values.month}-${values.day}`;
 }
 
@@ -32,15 +34,23 @@ export function addDays(dateKey: string, amount: number): string {
 
 export function getPlanDateState(
   planDate: string,
-  today: string,
+  today: string
 ): PlanDateState {
   if (planDate > today) return "future";
   if (planDate < today) return "past";
   return "today";
 }
 
-export function canEditPlanContent(state: PlanDateState): boolean {
-  return state === "future";
+export function tomorrowKey(today: string): string {
+  return addDays(today, 1);
+}
+
+export function isBeyondTomorrow(planDate: string, today: string): boolean {
+  return planDate > addDays(today, 1);
+}
+
+export function canEditPlanContentOn(planDate: string, today: string): boolean {
+  return planDate === addDays(today, 1);
 }
 
 export function canTogglePlanSlot(state: PlanDateState): boolean {

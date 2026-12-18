@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
   addDays,
-  canEditPlanContent,
+  canEditPlanContentOn,
   canTogglePlanSlot,
   getPlanDateState,
+  isBeyondTomorrow,
   isDateKey,
   localDateKey,
+  tomorrowKey,
 } from "./dates";
 
 describe("local plan dates", () => {
@@ -27,13 +29,29 @@ describe("local plan dates", () => {
     expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
   });
 
-  it("enforces future/today/past write permissions", () => {
+  it("classifies future/today/past states", () => {
     expect(getPlanDateState("2026-12-19", "2026-12-18")).toBe("future");
     expect(getPlanDateState("2026-12-18", "2026-12-18")).toBe("today");
     expect(getPlanDateState("2026-12-17", "2026-12-18")).toBe("past");
-    expect(canEditPlanContent("future")).toBe(true);
-    expect(canEditPlanContent("today")).toBe(false);
+  });
+
+  it("only allows editing tomorrow's content", () => {
+    expect(tomorrowKey("2026-12-18")).toBe("2026-12-19");
+    expect(canEditPlanContentOn("2026-12-19", "2026-12-18")).toBe(true);
+    expect(canEditPlanContentOn("2026-12-18", "2026-12-18")).toBe(false);
+    expect(canEditPlanContentOn("2026-12-17", "2026-12-18")).toBe(false);
+    expect(canEditPlanContentOn("2026-12-20", "2026-12-18")).toBe(false);
+  });
+
+  it("rejects dates beyond tomorrow as out of scope", () => {
+    expect(isBeyondTomorrow("2026-12-19", "2026-12-18")).toBe(false);
+    expect(isBeyondTomorrow("2026-12-20", "2026-12-18")).toBe(true);
+    expect(isBeyondTomorrow("2026-12-17", "2026-12-18")).toBe(false);
+  });
+
+  it("only allows toggling slots today", () => {
     expect(canTogglePlanSlot("today")).toBe(true);
+    expect(canTogglePlanSlot("future")).toBe(false);
     expect(canTogglePlanSlot("past")).toBe(false);
   });
 });
