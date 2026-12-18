@@ -1,0 +1,37 @@
+networks:
+  lifeinplan-net:
+    name: lifeinplan-net
+    external: true
+
+services:
+  migrate:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        BASE_PATH: /lifeinplan
+    env_file: ../.env
+    networks:
+      - lifeinplan-net
+    command: ["npx", "drizzle-kit", "migrate"]
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+      args:
+        BASE_PATH: /lifeinplan
+    env_file: ../.env
+    networks:
+      - lifeinplan-net
+    environment:
+      NODE_ENV: production
+      BASE_PATH: /lifeinplan
+      PORT: 3000
+      TZ: Asia/Shanghai
+    ports:
+      - "127.0.0.1:3000:3000"
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully

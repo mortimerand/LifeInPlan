@@ -7,7 +7,11 @@ import { inspectAttr } from "kimi-plugin-inspect-react";
 
 const __dirname = import.meta.dirname;
 
+const basePath = process.env.BASE_PATH ?? "";
+const base = basePath ? `${basePath}/` : "/";
+
 export default defineConfig({
+  base,
   plugins: [
     {
       name: "kimi-preview-host",
@@ -28,14 +32,28 @@ export default defineConfig({
         short_name: "LifeInPlan",
         description: "由待办和日计划组成的个人日常计划工具",
         lang: "zh-CN",
-        start_url: "/",
+        start_url: base,
+        scope: base,
         display: "standalone",
         background_color: "#F0FFF0",
         theme_color: "#F0FFF0",
         icons: [
-          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-          { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-          { src: "/icons/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          {
+            src: `${base}icons/icon-192.png`,
+            sizes: "192x192",
+            type: "image/png",
+          },
+          {
+            src: `${base}icons/icon-512.png`,
+            sizes: "512x512",
+            type: "image/png",
+          },
+          {
+            src: `${base}icons/icon-maskable-512.png`,
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
         ],
       },
       workbox: {

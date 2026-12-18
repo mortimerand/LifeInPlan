@@ -50,3 +50,6 @@ venv/
 build/
 # Test coverage
 .nyc_output/
+# Server inventory & local deployment config
+deploy/servers.yml
+deploy/servers.local.yml

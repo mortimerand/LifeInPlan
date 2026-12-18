@@ -23,29 +23,30 @@ function readToken(req: Request): string | null {
 }
 
 function cookieSuffix(): string {
-  return env.isProduction ? "; Secure" : "";
+  const secure = env.isProduction ? "; Secure" : "";
+  return `; Path=${env.basePath || "/"}; HttpOnly; SameSite=Lax${secure}`;
 }
 
 export async function createSession(
   userId: string,
-  resHeaders: Headers,
+  resHeaders: Headers
 ): Promise<void> {
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + SESSION_MAX_AGE_SECONDS * 1000);
-  await getDb().insert(authSessions).values({
-    userId,
-    tokenHash: hashToken(token),
-    expiresAt,
-  });
+  await getDb()
+    .insert(authSessions)
+    .values({
+      userId,
+      tokenHash: hashToken(token),
+      expiresAt,
+    });
   resHeaders.append(
     "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=${token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SECONDS}${cookieSuffix()}`,
+    `${SESSION_COOKIE_NAME}=${token}; Max-Age=${SESSION_MAX_AGE_SECONDS}${cookieSuffix()}`
   );
 }
 
-export async function getSessionUser(
-  req: Request,
-): Promise<PublicUser | null> {
+export async function getSessionUser(req: Request): Promise<PublicUser | null> {
   const token = readToken(req);
   if (!token) return null;
   const [user] = await getDb()
@@ -55,8 +56,8 @@ export async function getSessionUser(
     .where(
       and(
         eq(authSessions.tokenHash, hashToken(token)),
-        gt(authSessions.expiresAt, new Date()),
-      ),
+        gt(authSessions.expiresAt, new Date())
+      )
     )
     .limit(1);
   return user ?? null;
@@ -64,7 +65,7 @@ export async function getSessionUser(
 
 export async function destroySession(
   req: Request,
-  resHeaders: Headers,
+  resHeaders: Headers
 ): Promise<void> {
   const token = readToken(req);
   if (token) {
@@ -74,6 +75,6 @@ export async function destroySession(
   }
   resHeaders.append(
     "Set-Cookie",
-    `${SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${cookieSuffix()}`,
+    `${SESSION_COOKIE_NAME}=; Max-Age=0${cookieSuffix()}`
   );
 }

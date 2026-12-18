@@ -11,6 +11,8 @@ import { REQUEST_ID_HEADER, runWithRequestId } from "./lib/requestcontext";
 
 const app = new Hono<{ Bindings: HttpBindings }>();
 
+const basePath = env.basePath;
+
 // One middleware for both halves of request observability, because they need the
 // same scope and the same id:
 //   - G3 correlation: mint a request id, echo it on the response header (what the
@@ -23,7 +25,7 @@ const app = new Hono<{ Bindings: HttpBindings }>();
 // POSTed batch would be self-amplifying noise in the very file it writes.
 app.use("*", async (c, next) => {
   const requestId = crypto.randomUUID();
-  if (c.req.path === "/api/log") {
+  if (c.req.path === `${basePath}/api/log`) {
     await next();
     return;
   }
@@ -39,7 +41,7 @@ app.use("*", async (c, next) => {
     // catch-all AFTER this middleware, so a page load pulls in every asset as
     // its own request — logging those would bury the API calls the agent reads
     // this file for, and inflate the log for no diagnostic gain.
-    if (!c.req.path.startsWith("/api/")) return;
+    if (!c.req.path.startsWith(`${basePath}/api/`)) return;
     log.info("request", {
       method: c.req.method,
       path: c.req.path,
@@ -56,10 +58,10 @@ app.use("*", async (c, next) => {
 // rebuild throw `TypeError: Cannot read private member #state ...`, so every
 // bodyless request (DELETE/PATCH on the app's own REST routes) 500s at dispatch.
 // /api/log keeps its own 64KB caps in lib/clientlog.ts, so it needs no middleware.
-app.use("/api/trpc/*", bodyLimit({ maxSize: 50 * 1024 * 1024 }));
-app.use("/api/trpc/*", async (c) => {
+app.use(`${basePath}/api/trpc/*`, bodyLimit({ maxSize: 50 * 1024 * 1024 }));
+app.use(`${basePath}/api/trpc/*`, async c => {
   return fetchRequestHandler({
-    endpoint: "/api/trpc",
+    endpoint: `${basePath}/api/trpc`,
     req: c.req.raw,
     router: appRouter,
     createContext,
@@ -70,11 +72,11 @@ app.use("/api/trpc/*", async (c) => {
 // body itself, but only AFTER Hono has read it into memory, and this route sits
 // on the public preview URL — the cap has to bite before the read.
 app.post(
-  "/api/log",
-  bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.body(null, 413) }),
-  handleClientLog,
+  `${basePath}/api/log`,
+  bodyLimit({ maxSize: 64 * 1024, onError: c => c.body(null, 413) }),
+  handleClientLog
 );
-app.all("/api/*", (c) => c.json({ error: "Not Found" }, 404));
+app.all(`${basePath}/api/*`, c => c.json({ error: "Not Found" }, 404));
 
 // Unhandled request errors must reach /tmp/kimi-logs/app.log, not just stdout:
 // that file is what the building agent reads when a preview 500s, and without

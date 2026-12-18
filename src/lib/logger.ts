@@ -10,7 +10,7 @@
 // console — logging must never break the app.
 type Level = "info" | "warn" | "error";
 
-const ENDPOINT = "/api/log";
+const ENDPOINT = `${import.meta.env.BASE_URL}api/log`;
 // Coalesce bursts: errors during a render storm would otherwise fire one POST
 // each. Flush on a microtask so ordering is preserved.
 let queue: Array<{ level: Level; msg: string; ctx?: Record<string, unknown> }> =
@@ -112,7 +112,9 @@ function flush(): void {
   }
 }
 
-function send(chunk: Array<{ level: Level; msg: string; ctx?: Record<string, unknown> }>): void {
+function send(
+  chunk: Array<{ level: Level; msg: string; ctx?: Record<string, unknown> }>
+): void {
   try {
     // sendBeacon survives page unload (the common case for a crash); fall back
     // to fetch where it is unavailable.
