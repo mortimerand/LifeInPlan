@@ -56,8 +56,8 @@ export default function ArchivePage() {
   return (
     <main className="quiet-scroll min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-10 pt-5 sm:px-6 md:pt-6">
-        <div className="border-b-[1.5px] border-foreground pb-5">
-          <h1 className="text-2xl font-semibold tracking-tight">归档</h1>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight">归档</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             过去日计划只读保留，已结束的待办可以恢复。
           </p>
@@ -74,8 +74,10 @@ export default function ArchivePage() {
               type="button"
               role="tab"
               aria-selected={filter === value}
-              className={`min-h-11 rounded-sm border-[1.5px] border-foreground px-4 focus-visible:outline-ring ${
-                filter === value ? "bg-accent font-semibold" : ""
+              className={`min-h-11 rounded-xl border px-4 transition-colors focus-visible:outline-ring ${
+                filter === value
+                  ? "border-primary bg-primary font-semibold text-primary-foreground shadow-sm"
+                  : "bg-card text-muted-foreground hover:border-primary/40 hover:text-primary"
               }`}
               onClick={() => {
                 setFilter(value);
@@ -93,11 +95,11 @@ export default function ArchivePage() {
           </p>
         )}
         {list.error && (
-          <div className="space-y-3 border-y-[1.5px] border-foreground py-6">
+          <div className="space-y-3 border-y-[1.5px] border-border py-6">
             <p>{list.error.message}</p>
             <Button
               variant="outline"
-              className="pressable border-foreground"
+              className="pressable border-border"
               onClick={() => void list.refetch()}
             >
               重试
@@ -105,13 +107,13 @@ export default function ArchivePage() {
           </div>
         )}
         {list.data && list.data.items.length === 0 && (
-          <p className="border-y-[1.5px] border-foreground py-8">
+          <p className="border-y-[1.5px] border-border py-8">
             这个筛选下还没有记录。
           </p>
         )}
 
         {list.data && list.data.items.length > 0 && (
-          <div className="divide-y-[1.5px] divide-foreground border-y-[1.5px] border-foreground">
+          <div className="surface-card divide-y px-4">
             {list.data.items.map(item =>
               item.kind === "plan" ? (
                 <button
@@ -148,7 +150,7 @@ export default function ArchivePage() {
                   </div>
                   <Button
                     variant="outline"
-                    className="pressable min-h-11 shrink-0 border-foreground"
+                    className="pressable min-h-11 shrink-0 border-border"
                     disabled={restore.isPending}
                     onClick={() =>
                       restore.mutate({ id: item.id, status: "active" })
@@ -172,7 +174,7 @@ export default function ArchivePage() {
             <div className="flex gap-2">
               <Button
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="pressable min-h-11 border-border"
                 disabled={list.data.page <= 1}
                 onClick={() => setPage(current => Math.max(1, current - 1))}
               >
@@ -181,7 +183,7 @@ export default function ArchivePage() {
               </Button>
               <Button
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="pressable min-h-11 border-border"
                 disabled={!list.data.hasMore}
                 onClick={() => setPage(current => current + 1)}
               >
@@ -197,7 +199,7 @@ export default function ArchivePage() {
         open={openPlanDate !== null}
         onOpenChange={open => !open && setOpenPlanDate(null)}
       >
-        <DialogContent className="quiet-scroll max-h-[85dvh] overflow-y-auto border-foreground bg-background sm:max-w-lg">
+        <DialogContent className="quiet-scroll max-h-[85dvh] overflow-y-auto border-border bg-background sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>
               {openPlanDate
@@ -214,7 +216,7 @@ export default function ArchivePage() {
             <p className="py-6">这一天没有日计划记录。</p>
           )}
           {planQuery.data?.plan && (
-            <div className="divide-y-[1.5px] divide-foreground border-y-[1.5px] border-foreground">
+            <div className="surface-card divide-y px-4">
               {planQuery.data.plan.slots.map(slot => (
                 <article
                   key={slot.id}

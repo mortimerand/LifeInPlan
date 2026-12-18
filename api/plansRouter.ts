@@ -99,7 +99,7 @@ export const plansRouter = createRouter({
             .values({ userId: ctx.user.id, planDate: input.date })
             .onConflictDoNothing()
             .returning({ id: dailyPlans.id });
-          if (created) {
+          if (created && templateSlots.length > 0) {
             await tx.insert(dailySlots).values(
               templateSlots.map(slot => ({
                 planId: created.id,

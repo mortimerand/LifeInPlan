@@ -47,9 +47,9 @@ export default function GoalsPage() {
   return (
     <main className="quiet-scroll min-h-0 flex-1 overflow-y-auto">
       <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-10 pt-5 sm:px-6 md:pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b-[1.5px] border-foreground pb-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">目标</h1>
+            <h1 className="text-3xl font-bold tracking-tight">目标</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               目标只提供候选子待办，不替用户判断是否完成。
             </p>
@@ -74,8 +74,10 @@ export default function GoalsPage() {
               type="button"
               role="tab"
               aria-selected={status === value}
-              className={`min-h-11 rounded-sm border-[1.5px] border-foreground px-4 focus-visible:outline-ring ${
-                status === value ? "bg-accent font-semibold" : ""
+              className={`min-h-11 rounded-xl border px-4 transition-colors focus-visible:outline-ring ${
+                status === value
+                  ? "border-primary bg-primary font-semibold text-primary-foreground shadow-sm"
+                  : "bg-card text-muted-foreground hover:border-primary/40 hover:text-primary"
               }`}
               onClick={() => setStatus(value)}
             >
@@ -91,11 +93,11 @@ export default function GoalsPage() {
           </p>
         )}
         {list.error && (
-          <div className="space-y-3 border-y-[1.5px] border-foreground py-6">
+          <div className="space-y-3 border-y-[1.5px] border-border py-6">
             <p>{list.error.message}</p>
             <Button
               variant="outline"
-              className="pressable border-foreground"
+              className="pressable border-border"
               onClick={() => void list.refetch()}
             >
               重试
@@ -103,7 +105,7 @@ export default function GoalsPage() {
           </div>
         )}
         {list.data && list.data.goals.length === 0 && (
-          <div className="border-y-[1.5px] border-foreground py-8">
+          <div className="border-y-[1.5px] border-border py-8">
             <h2 className="font-semibold">
               还没有{STATUS_LABELS[status]}的目标
             </h2>
@@ -113,7 +115,7 @@ export default function GoalsPage() {
           </div>
         )}
         {list.data && list.data.goals.length > 0 && (
-          <div className="divide-y-[1.5px] divide-foreground border-y-[1.5px] border-foreground">
+          <div className="surface-card divide-y px-4 sm:px-5">
             {list.data.goals.map(goal => (
               <Link
                 key={goal.id}
@@ -140,7 +142,7 @@ export default function GoalsPage() {
       </div>
 
       <Dialog open={creating} onOpenChange={setCreating}>
-        <DialogContent className="border-foreground bg-background sm:max-w-lg">
+        <DialogContent className="border-border bg-background sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>新目标</DialogTitle>
             <DialogDescription>
@@ -167,7 +169,7 @@ export default function GoalsPage() {
                 onChange={event => setTitle(event.target.value)}
                 required
                 maxLength={200}
-                className="min-h-11 border-foreground bg-transparent"
+                className="min-h-11 border-border bg-transparent"
               />
             </div>
             <div className="space-y-2">
@@ -177,7 +179,7 @@ export default function GoalsPage() {
                 value={description}
                 onChange={event => setDescription(event.target.value)}
                 maxLength={2000}
-                className="min-h-20 resize-none border-foreground bg-transparent"
+                className="min-h-20 resize-none border-border bg-transparent"
               />
             </div>
             <div className="space-y-2">
@@ -189,14 +191,14 @@ export default function GoalsPage() {
                 max={2100}
                 value={targetYear}
                 onChange={event => setTargetYear(event.target.value)}
-                className="min-h-11 w-32 border-foreground bg-transparent"
+                className="min-h-11 w-32 border-border bg-transparent"
               />
             </div>
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="pressable min-h-11 border-border"
                 onClick={() => setCreating(false)}
               >
                 取消

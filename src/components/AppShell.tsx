@@ -1,6 +1,8 @@
 import {
   Archive,
   BookOpen,
+  CircleUserRound,
+  Feather,
   Flag,
   ListTodo,
   LogOut,
@@ -31,14 +33,19 @@ function Brand() {
   return (
     <Link
       to="/plan/today"
-      className="block rounded-sm focus-visible:outline-ring"
+      className="flex items-center gap-2.5 rounded-xl focus-visible:outline-ring"
       aria-label="LifeInPlan 首页"
     >
-      <span className="block text-lg font-semibold leading-none tracking-tight">
-        LifeInPlan
+      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-primary">
+        <Feather className="size-5" aria-hidden="true" />
       </span>
-      <span className="mt-1 block text-xs text-muted-foreground">
-        plan with living.
+      <span>
+        <span className="block text-lg font-bold leading-none tracking-tight">
+          日常计划
+        </span>
+        <span className="mt-1 block text-xs text-muted-foreground">
+          LifeInPlan
+        </span>
       </span>
     </Link>
   );
@@ -61,7 +68,7 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh min-h-dvh">
-      <aside className="hidden w-56 shrink-0 flex-col border-r-[1.5px] border-foreground md:flex">
+      <aside className="hidden w-56 shrink-0 flex-col border-r bg-card/90 shadow-[8px_0_30px_rgba(93,72,160,0.035)] md:flex">
         <div className="px-5 pb-6 pt-6">
           <Brand />
         </div>
@@ -71,8 +78,10 @@ export function AppShell() {
               key={item.to}
               to={item.to}
               aria-current={isActive(item.match) ? "page" : undefined}
-              className={`flex min-h-11 items-center gap-3 rounded-sm px-3 focus-visible:outline-ring ${
-                isActive(item.match) ? "bg-accent font-semibold" : ""
+              className={`flex min-h-11 items-center gap-3 rounded-xl px-3 text-muted-foreground transition-colors hover:bg-accent/60 hover:text-primary focus-visible:outline-ring ${
+                isActive(item.match)
+                  ? "bg-accent font-semibold text-primary"
+                  : ""
               }`}
             >
               <item.icon className="size-4" aria-hidden="true" />
@@ -80,7 +89,7 @@ export function AppShell() {
             </Link>
           ))}
         </nav>
-        <div className="border-t-[1.5px] border-foreground p-3">
+        <div className="border-t-[1.5px] border-border p-3">
           <p className="truncate px-2 pb-2 text-sm text-muted-foreground">
             {me.data?.email}
           </p>
@@ -97,7 +106,7 @@ export function AppShell() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between border-b-[1.5px] border-foreground px-4 md:hidden">
+        <header className="flex h-16 shrink-0 items-center justify-between border-b bg-card/90 px-4 backdrop-blur md:hidden">
           <Brand />
           <div className="flex items-center gap-1">
             <Button
@@ -124,14 +133,16 @@ export function AppShell() {
               <DropdownMenuTrigger asChild>
                 <Button
                   variant="ghost"
-                  className="pressable min-h-11 max-w-32 truncate px-3"
+                  size="icon"
+                  className="pressable size-11 rounded-xl"
+                  aria-label="账号与更多入口"
                 >
-                  {me.data?.email ?? "账号"}
+                  <CircleUserRound aria-hidden="true" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="w-64 border-foreground bg-background"
+                className="w-64 border-border bg-background"
               >
                 <DropdownMenuLabel className="truncate font-normal">
                   {me.data?.email}
@@ -159,13 +170,15 @@ export function AppShell() {
         <Outlet />
 
         <nav
-          className="grid shrink-0 grid-cols-2 border-t-[1.5px] border-foreground bg-background pb-[env(safe-area-inset-bottom)] md:hidden"
+          className="grid shrink-0 grid-cols-2 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
           aria-label="主导航"
         >
           <Link
             to="/plan/today"
             className={`flex min-h-14 items-center justify-center gap-2 focus-visible:outline-ring ${
-              isActive("/plan") ? "bg-accent font-semibold" : "bg-background"
+              isActive("/plan")
+                ? "bg-accent font-semibold text-primary"
+                : "bg-card text-muted-foreground"
             }`}
           >
             <BookOpen className="size-4" aria-hidden="true" />
@@ -173,8 +186,10 @@ export function AppShell() {
           </Link>
           <Link
             to="/backlog"
-            className={`flex min-h-14 items-center justify-center gap-2 border-l-[1.5px] border-foreground focus-visible:outline-ring ${
-              isActive("/backlog") ? "bg-accent font-semibold" : "bg-background"
+            className={`flex min-h-14 items-center justify-center gap-2 border-l-[1.5px] border-border focus-visible:outline-ring ${
+              isActive("/backlog")
+                ? "bg-accent font-semibold text-primary"
+                : "bg-card text-muted-foreground"
             }`}
           >
             <ListTodo className="size-4" aria-hidden="true" />

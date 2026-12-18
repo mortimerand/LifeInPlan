@@ -61,10 +61,10 @@ export const authSessions = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     createdAt: createdAt(),
   },
-  (table) => [
+  table => [
     index("auth_sessions_user_id_idx").on(table.userId),
     index("auth_sessions_expires_at_idx").on(table.expiresAt),
-  ],
+  ]
 );
 
 export const goals = pgTable(
@@ -84,14 +84,14 @@ export const goals = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     index("goals_user_status_sort_idx").on(
       table.userId,
       table.status,
-      table.sortOrder,
+      table.sortOrder
     ),
     check("goals_title_not_blank", sql`btrim(${table.title}) <> ''`),
-  ],
+  ]
 );
 
 export const routineRules = pgTable(
@@ -106,10 +106,10 @@ export const routineRules = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     index("routine_rules_user_enabled_idx").on(table.userId, table.enabled),
     check("routine_rules_title_not_blank", sql`btrim(${table.title}) <> ''`),
-  ],
+  ]
 );
 
 export const routineDates = pgTable(
@@ -122,13 +122,13 @@ export const routineDates = pgTable(
     scheduledDate: date("scheduled_date", { mode: "string" }).notNull(),
     createdAt: createdAt(),
   },
-  (table) => [
+  table => [
     uniqueIndex("routine_dates_rule_date_unique").on(
       table.routineId,
-      table.scheduledDate,
+      table.scheduledDate
     ),
     index("routine_dates_scheduled_date_idx").on(table.scheduledDate),
-  ],
+  ]
 );
 
 export const backlogItems = pgTable(
@@ -151,23 +151,23 @@ export const backlogItems = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     index("backlog_user_status_sort_idx").on(
       table.userId,
       table.status,
-      table.sortOrder,
+      table.sortOrder
     ),
     index("backlog_user_goal_status_idx").on(
       table.userId,
       table.goalId,
-      table.status,
+      table.status
     ),
     check("backlog_content_not_blank", sql`btrim(${table.content}) <> ''`),
     check(
       "backlog_single_source",
-      sql`NOT (${table.goalId} IS NOT NULL AND ${table.routineDateId} IS NOT NULL)`,
+      sql`NOT (${table.goalId} IS NOT NULL AND ${table.routineDateId} IS NOT NULL)`
     ),
-  ],
+  ]
 );
 
 export const routineGenerationRuns = pgTable(
@@ -183,9 +183,9 @@ export const routineGenerationRuns = pgTable(
     errorMessage: text("error_message"),
     createdAt: createdAt(),
   },
-  (table) => [
+  table => [
     index("routine_runs_user_date_idx").on(table.userId, table.localRunDate),
-  ],
+  ]
 );
 
 export const scheduleTemplates = pgTable(
@@ -201,13 +201,13 @@ export const scheduleTemplates = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     index("schedule_templates_user_default_idx").on(
       table.userId,
       table.isDefault,
-      table.enabled,
+      table.enabled
     ),
-  ],
+  ]
 );
 
 export const scheduleSlots = pgTable(
@@ -217,19 +217,19 @@ export const scheduleSlots = pgTable(
     templateId: uuid("template_id")
       .notNull()
       .references(() => scheduleTemplates.id),
-    timeLabel: varchar("time_label", { length: 5 }).notNull(),
+    timeLabel: varchar("time_label", { length: 32 }).notNull(),
     defaultContent: text("default_content").notNull(),
     sortOrder: integer("sort_order").notNull(),
     enabled: boolean("enabled").default(true).notNull(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     uniqueIndex("schedule_slots_template_order_unique").on(
       table.templateId,
-      table.sortOrder,
+      table.sortOrder
     ),
-  ],
+  ]
 );
 
 export const dailyPlans = pgTable(
@@ -243,12 +243,12 @@ export const dailyPlans = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     uniqueIndex("daily_plans_user_date_unique").on(
       table.userId,
-      table.planDate,
+      table.planDate
     ),
-  ],
+  ]
 );
 
 export const dailySlots = pgTable(
@@ -258,7 +258,7 @@ export const dailySlots = pgTable(
     planId: uuid("plan_id")
       .notNull()
       .references(() => dailyPlans.id, { onDelete: "cascade" }),
-    timeLabel: varchar("time_label", { length: 5 }).notNull(),
+    timeLabel: varchar("time_label", { length: 32 }).notNull(),
     defaultContent: text("default_content").notNull(),
     content: text("content").default("").notNull(),
     isDone: boolean("is_done").default(false).notNull(),
@@ -266,12 +266,12 @@ export const dailySlots = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (table) => [
+  table => [
     uniqueIndex("daily_slots_plan_order_unique").on(
       table.planId,
-      table.sortOrder,
+      table.sortOrder
     ),
-  ],
+  ]
 );
 
 export type User = typeof users.$inferSelect;

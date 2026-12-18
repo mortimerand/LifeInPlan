@@ -1,5 +1,15 @@
 import { useState } from "react";
-import { Check, Circle, MoreHorizontal, Pencil, Plus } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Circle,
+  Flag,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+} from "lucide-react";
+import { Link } from "react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -23,8 +33,9 @@ import { trpc, type RouterOutputs } from "@/providers/trpc";
 type BacklogItem = RouterOutputs["backlog"]["list"]["visibleItems"][number];
 type ItemStatus = "completed" | "abandoned" | "active";
 
-export function BacklogPanel() {
+export function BacklogPanel({ standalone = false }: { standalone?: boolean }) {
   const utils = trpc.useUtils();
+  const [adding, setAdding] = useState(false);
   const [content, setContent] = useState("");
   const [dueDate, setDueDate] = useState("");
   const [editing, setEditing] = useState<BacklogItem | null>(null);
@@ -37,12 +48,15 @@ export function BacklogPanel() {
     await Promise.all([
       utils.backlog.list.invalidate(),
       utils.archive.list.invalidate(),
+      utils.goals.get.invalidate(),
+      utils.goals.list.invalidate(),
     ]);
   };
   const create = trpc.backlog.create.useMutation({
     onSuccess: async result => {
       setContent("");
       setDueDate("");
+      setAdding(false);
       await refresh();
       toast.success(
         result.placement === "remaining" ? "已保存到其余待办" : "待办已保存"
@@ -83,78 +97,87 @@ export function BacklogPanel() {
     setStatus.mutate({ id, status });
   };
 
+  const itemsList = (items: BacklogItem[]) => (
+    <div className="divide-y">
+      {items.map(item => (
+        <BacklogRow
+          key={item.id}
+          item={item}
+          onEdit={openEdit}
+          onAbandon={setAbandoning}
+          onComplete={() => changeStatus(item.id, "completed")}
+        />
+      ))}
+    </div>
+  );
+
   return (
     <section
-      className="quiet-scroll h-full overflow-y-auto md:border-l-[1.5px] md:border-foreground"
+      className={`quiet-scroll h-full overflow-y-auto ${
+        standalone ? "" : "surface-card"
+      }`}
       aria-label="待办"
     >
-      <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-10 pt-5 sm:px-6 md:pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b-[1.5px] border-foreground pb-5">
+      <div
+        className={
+          standalone
+            ? "mx-auto w-full max-w-4xl space-y-6 px-4 pb-12 pt-6 sm:px-6 lg:px-8"
+            : "space-y-4 p-5 sm:p-6"
+        }
+      >
+        <header className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm text-muted-foreground">还有什么没做？</p>
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight">
-              {list.data
-                ? `当前待办 ${list.data.visibleItems.length}／共 ${list.data.activeTotal} 条`
-                : "当前待办"}
-            </h1>
-          </div>
-        </div>
-
-        <form
-          className="space-y-3"
-          onSubmit={event => {
-            event.preventDefault();
-            if (!content.trim()) return;
-            create.mutate({ content, dueDate: dueDate || undefined });
-          }}
-        >
-          <Label htmlFor="quick-add">新增待办</Label>
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <Input
-              id="quick-add"
-              value={content}
-              onChange={event => setContent(event.target.value)}
-              placeholder="写下一句话就可以"
-              maxLength={2000}
-              className="min-h-11 rounded-sm border-foreground bg-transparent text-base shadow-none"
-            />
-            <Button
-              type="submit"
-              className="pressable min-h-11 shrink-0"
-              disabled={!content.trim() || create.isPending}
+            <h1
+              className={`font-bold tracking-tight ${standalone ? "text-3xl" : "text-2xl"}`}
             >
-              <Plus aria-hidden="true" />
-              {create.isPending ? "保存中…" : "新增"}
-            </Button>
+              待办
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {list.data
+                ? `当前显示 ${list.data.visibleItems.length} / 共 ${list.data.activeTotal} 条`
+                : "还有什么没做？"}
+            </p>
           </div>
-          <details className="text-sm">
-            <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-sm focus-visible:outline-ring">
-              添加可选截止日期
-            </summary>
-            <div className="mt-2 flex items-center gap-3">
-              <Label htmlFor="due-date">截止日期</Label>
-              <Input
-                id="due-date"
-                type="date"
-                value={dueDate}
-                onChange={event => setDueDate(event.target.value)}
-                className="min-h-11 w-auto rounded-sm border-foreground bg-transparent shadow-none"
-              />
-            </div>
-          </details>
-        </form>
+          <Button
+            className="min-h-11 shrink-0 rounded-xl"
+            onClick={() => setAdding(true)}
+          >
+            <Plus aria-hidden="true" />
+            新增待办
+          </Button>
+        </header>
+
+        {standalone && (
+          <nav
+            className="flex w-fit rounded-xl bg-muted p-1"
+            aria-label="待办分类"
+          >
+            <span className="flex min-h-10 items-center rounded-lg bg-card px-5 text-sm font-semibold text-primary shadow-sm">
+              普通待办
+            </span>
+            <Link
+              to="/goals"
+              className="flex min-h-10 items-center rounded-lg px-5 text-sm text-muted-foreground transition-colors hover:text-primary"
+            >
+              目标
+            </Link>
+          </nav>
+        )}
 
         {list.isLoading && (
-          <p className="py-8" aria-live="polite">
+          <p
+            className={standalone ? "surface-card p-8" : "py-8"}
+            aria-live="polite"
+          >
             正在读取待办…
           </p>
         )}
         {list.error && (
-          <div className="space-y-3 border-y-[1.5px] border-foreground py-6">
+          <div className="space-y-3 rounded-2xl border bg-card p-6">
             <p>{list.error.message}</p>
             <Button
               variant="outline"
-              className="pressable border-foreground"
+              className="min-h-11 rounded-xl"
               onClick={() => void list.refetch()}
             >
               重试
@@ -162,57 +185,115 @@ export function BacklogPanel() {
           </div>
         )}
         {list.data && list.data.activeTotal === 0 && (
-          <div className="border-y-[1.5px] border-foreground py-8">
+          <div className={standalone ? "surface-card p-8" : "py-8"}>
             <h2 className="font-semibold">当前没有未完成事项</h2>
-            <p className="mt-2 text-muted-foreground">
-              可以在上方写下第一件，不必同时规划所有事。
+            <p className="mt-2 text-sm leading-6 text-muted-foreground">
+              写下第一件就可以，不必同时规划所有事。
             </p>
           </div>
         )}
         {list.data && list.data.visibleItems.length > 0 && (
-          <div className="divide-y-[1.5px] divide-foreground border-y-[1.5px] border-foreground">
-            {list.data.visibleItems.map(item => (
-              <BacklogRow
-                key={item.id}
-                item={item}
-                onEdit={openEdit}
-                onAbandon={setAbandoning}
-                onComplete={() => changeStatus(item.id, "completed")}
-              />
-            ))}
+          <div
+            className={
+              standalone
+                ? "surface-card overflow-hidden px-4 sm:px-5"
+                : "border-t"
+            }
+          >
+            {itemsList(list.data.visibleItems)}
           </div>
         )}
         {list.data && list.data.remainingItems.length > 0 && (
-          <details className="group">
-            <summary className="flex min-h-12 cursor-pointer items-center justify-between border-b-[1.5px] border-foreground font-medium focus-visible:outline-ring">
-              其余 {list.data.remainingItems.length} 条
-              <span className="text-sm font-normal text-muted-foreground group-open:hidden">
-                展开
-              </span>
-              <span className="hidden text-sm font-normal text-muted-foreground group-open:inline">
-                收起
+          <details className={standalone ? "surface-card px-5 py-2" : ""}>
+            <summary className="flex min-h-12 cursor-pointer items-center justify-between rounded-lg font-medium text-primary focus-visible:outline-ring">
+              其余 {list.data.remainingItems.length} 条（展开）
+              <span className="text-sm font-normal text-muted-foreground">
+                查看全部
               </span>
             </summary>
-            <div className="divide-y-[1.5px] divide-foreground">
-              {list.data.remainingItems.map(item => (
-                <BacklogRow
-                  key={item.id}
-                  item={item}
-                  onEdit={openEdit}
-                  onAbandon={setAbandoning}
-                  onComplete={() => changeStatus(item.id, "completed")}
-                />
-              ))}
-            </div>
+            {itemsList(list.data.remainingItems)}
           </details>
         )}
+
+        {!standalone && list.data && list.data.activeTotal > 0 && (
+          <Link
+            to="/backlog"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-xl text-sm font-medium text-primary transition-colors hover:bg-accent"
+          >
+            打开待办页面
+            <ArrowRight className="size-4" aria-hidden="true" />
+          </Link>
+        )}
       </div>
+
+      <Dialog open={adding} onOpenChange={setAdding}>
+        <DialogContent className="rounded-2xl border bg-card sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>新增待办</DialogTitle>
+            <DialogDescription>
+              一句话就可以，截止日期可以稍后再填。
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            className="space-y-4"
+            onSubmit={event => {
+              event.preventDefault();
+              if (!content.trim()) return;
+              create.mutate({ content, dueDate: dueDate || undefined });
+            }}
+          >
+            <div className="space-y-2">
+              <Label htmlFor={standalone ? "quick-add" : "panel-quick-add"}>
+                待办正文
+              </Label>
+              <Input
+                id={standalone ? "quick-add" : "panel-quick-add"}
+                value={content}
+                onChange={event => setContent(event.target.value)}
+                placeholder="还有什么没做？"
+                required
+                maxLength={2000}
+                className="min-h-11 rounded-xl bg-background"
+              />
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor={standalone ? "due-date" : "panel-due-date"}>
+                截止日期（可选）
+              </Label>
+              <Input
+                id={standalone ? "due-date" : "panel-due-date"}
+                type="date"
+                value={dueDate}
+                onChange={event => setDueDate(event.target.value)}
+                className="min-h-11 rounded-xl bg-background"
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 rounded-xl"
+                onClick={() => setAdding(false)}
+              >
+                取消
+              </Button>
+              <Button
+                type="submit"
+                className="min-h-11 rounded-xl"
+                disabled={!content.trim() || create.isPending}
+              >
+                {create.isPending ? "保存中…" : "保存待办"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog
         open={Boolean(editing)}
         onOpenChange={open => !open && setEditing(null)}
       >
-        <DialogContent className="border-foreground bg-background sm:max-w-lg">
+        <DialogContent className="rounded-2xl border bg-card sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>编辑待办</DialogTitle>
             <DialogDescription>
@@ -237,7 +318,7 @@ export function BacklogPanel() {
                 id="edit-content"
                 value={editContent}
                 onChange={event => setEditContent(event.target.value)}
-                className="min-h-11 border-foreground bg-transparent"
+                className="min-h-11 rounded-xl bg-background"
                 required
                 maxLength={2000}
               />
@@ -249,21 +330,21 @@ export function BacklogPanel() {
                 type="date"
                 value={editDueDate}
                 onChange={event => setEditDueDate(event.target.value)}
-                className="min-h-11 border-foreground bg-transparent"
+                className="min-h-11 rounded-xl bg-background"
               />
             </div>
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="min-h-11 rounded-xl"
                 onClick={() => setEditing(null)}
               >
                 取消
               </Button>
               <Button
                 type="submit"
-                className="pressable min-h-11"
+                className="min-h-11 rounded-xl"
                 disabled={!editContent.trim() || update.isPending}
               >
                 {update.isPending ? "保存中…" : "保存"}
@@ -277,7 +358,7 @@ export function BacklogPanel() {
         open={Boolean(abandoning)}
         onOpenChange={open => !open && setAbandoning(null)}
       >
-        <DialogContent className="border-foreground bg-background sm:max-w-md">
+        <DialogContent className="rounded-2xl border bg-card sm:max-w-md">
           <DialogHeader>
             <DialogTitle>放弃这条待办？</DialogTitle>
             <DialogDescription>
@@ -288,13 +369,13 @@ export function BacklogPanel() {
           <DialogFooter>
             <Button
               variant="outline"
-              className="pressable min-h-11 border-foreground"
+              className="min-h-11 rounded-xl"
               onClick={() => setAbandoning(null)}
             >
               继续保留
             </Button>
             <Button
-              className="pressable min-h-11"
+              className="min-h-11 rounded-xl"
               disabled={setStatus.isPending}
               onClick={() =>
                 abandoning && changeStatus(abandoning.id, "abandoned")
@@ -324,25 +405,31 @@ function BacklogRow({
     <article className="flex min-h-16 items-start gap-2 py-3">
       <button
         type="button"
-        className="pressable grid size-11 shrink-0 place-items-center rounded-sm focus-visible:outline-ring"
+        className="pressable grid size-11 shrink-0 place-items-center rounded-full text-primary/45 transition-colors hover:bg-accent hover:text-primary focus-visible:outline-ring"
         aria-label={`完成：${item.content}`}
         onClick={onComplete}
       >
-        <Circle aria-hidden="true" />
+        <Circle className="size-5" aria-hidden="true" />
       </button>
       <div className="min-w-0 flex-1 pt-2">
         <p className="whitespace-pre-wrap break-words leading-relaxed">
           {item.content}
         </p>
-        {item.goalTitle && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            目标：{item.goalTitle}
-          </p>
-        )}
-        {item.dueDate && (
-          <p className="mt-1 text-sm text-muted-foreground">
-            截止 {item.dueDate}
-          </p>
+        {(item.goalTitle || item.dueDate) && (
+          <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+            {item.goalTitle && (
+              <span className="inline-flex items-center gap-1">
+                <Flag className="size-3" aria-hidden="true" />
+                {item.goalTitle}
+              </span>
+            )}
+            {item.dueDate && (
+              <span className="inline-flex items-center gap-1">
+                <CalendarDays className="size-3" aria-hidden="true" />
+                {item.dueDate}
+              </span>
+            )}
+          </div>
         )}
       </div>
       <DropdownMenu>
@@ -350,7 +437,7 @@ function BacklogRow({
           <Button
             variant="ghost"
             size="icon"
-            className="pressable size-11 shrink-0"
+            className="size-11 shrink-0 rounded-xl"
             aria-label={`更多操作：${item.content}`}
           >
             <MoreHorizontal aria-hidden="true" />
@@ -358,24 +445,24 @@ function BacklogRow({
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="border-foreground bg-background"
+          className="rounded-xl border bg-popover p-1.5 shadow-xl"
         >
           <DropdownMenuItem
-            className="min-h-11 cursor-pointer"
+            className="min-h-11 cursor-pointer rounded-lg"
             onSelect={() => onEdit(item)}
           >
             <Pencil aria-hidden="true" />
             编辑
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="min-h-11 cursor-pointer"
+            className="min-h-11 cursor-pointer rounded-lg"
             onSelect={onComplete}
           >
             <Check aria-hidden="true" />
             完成
           </DropdownMenuItem>
           <DropdownMenuItem
-            className="min-h-11 cursor-pointer"
+            className="min-h-11 cursor-pointer rounded-lg"
             onSelect={() => onAbandon(item)}
           >
             放弃

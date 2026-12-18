@@ -8,6 +8,13 @@
       "when": 1797560232942,
       "tag": "0000_narrow_medusa",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797588926187,
+      "tag": "0001_wild_mephistopheles",
+      "breakpoints": true
     }
   ]
 }

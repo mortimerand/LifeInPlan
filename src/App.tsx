@@ -10,6 +10,7 @@ import Home from "@/pages/Home";
 import LoginPage from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
 import SettingsPage from "@/pages/Settings";
+import TemplateSettingsPage from "@/pages/TemplateSettings";
 
 function LegacyPlanRedirect() {
   const { date } = useParams();
@@ -51,6 +52,7 @@ export default function App() {
           <Route path="/goals/:id" element={<GoalDetailPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/template" element={<TemplateSettingsPage />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Routes>

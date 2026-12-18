@@ -81,13 +81,13 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
 
   return (
     <section
-      className="quiet-scroll h-full overflow-y-auto"
+      className="surface-card quiet-scroll h-full overflow-y-auto"
       aria-label="日计划"
     >
-      <div className="mx-auto w-full max-w-3xl space-y-5 px-4 pb-10 pt-5 sm:px-6 md:pt-6">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b-[1.5px] border-foreground pb-5">
+      <div className="space-y-5 p-5 sm:p-6">
+        <header className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">日计划</h1>
+            <h1 className="text-2xl font-bold tracking-tight">日计划</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {`${date.slice(0, 4)}年${formatChineseDate(date)}`}
             </p>
@@ -96,14 +96,14 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
             <div className="flex items-center gap-2">
               <Button
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="min-h-11 rounded-xl"
                 disabled={!dirty || save.isPending}
                 onClick={() => setEdits({})}
               >
                 取消
               </Button>
               <Button
-                className="pressable min-h-11"
+                className="min-h-11 rounded-xl"
                 disabled={!dirty || save.isPending}
                 onClick={savePlan}
               >
@@ -111,10 +111,10 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
               </Button>
             </div>
           )}
-        </div>
+        </header>
 
         <div
-          className="grid grid-cols-2 rounded-sm border-[1.5px] border-foreground"
+          className="grid grid-cols-2 rounded-xl bg-muted p-1"
           role="tablist"
           aria-label="日计划日期"
         >
@@ -122,8 +122,10 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
             to="/plan/today"
             role="tab"
             aria-selected={day === "today"}
-            className={`flex min-h-11 items-center justify-center rounded-sm focus-visible:outline-ring ${
-              day === "today" ? "bg-accent font-semibold" : ""
+            className={`flex min-h-10 items-center justify-center rounded-lg text-sm transition-all focus-visible:outline-ring ${
+              day === "today"
+                ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-primary"
             }`}
           >
             今天
@@ -132,8 +134,10 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
             to="/plan/tomorrow"
             role="tab"
             aria-selected={day === "tomorrow"}
-            className={`flex min-h-11 items-center justify-center rounded-sm border-l-[1.5px] border-foreground focus-visible:outline-ring ${
-              day === "tomorrow" ? "bg-accent font-semibold" : ""
+            className={`flex min-h-10 items-center justify-center rounded-lg text-sm transition-all focus-visible:outline-ring ${
+              day === "tomorrow"
+                ? "bg-primary font-semibold text-primary-foreground shadow-sm"
+                : "text-muted-foreground hover:text-primary"
             }`}
           >
             明天
@@ -156,11 +160,11 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
           </div>
         )}
         {planQuery.error && (
-          <div className="space-y-3 border-y-[1.5px] border-foreground py-6">
+          <div className="space-y-3 rounded-2xl border bg-background p-6">
             <p>{planQuery.error.message}</p>
             <Button
               variant="outline"
-              className="pressable border-foreground"
+              className="rounded-xl"
               onClick={() => void planQuery.refetch()}
             >
               重试
@@ -168,7 +172,7 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
           </div>
         )}
         {!planQuery.isLoading && !planQuery.error && !plan && (
-          <div className="border-y-[1.5px] border-foreground py-8">
+          <div className="rounded-2xl bg-background p-6">
             <h2 className="font-semibold">这一天没有日计划</h2>
             <p className="mt-2 text-muted-foreground">
               过去不补写，原计划的位置会保持原样。
@@ -177,7 +181,7 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
         )}
 
         {plan && (
-          <div className="divide-y-[1.5px] divide-foreground border-y-[1.5px] border-foreground">
+          <div className="space-y-1">
             {plan.slots.map(slot => (
               <PlanSlotRow
                 key={slot.id}
@@ -222,17 +226,25 @@ function PlanSlotRow({
   onToggle: () => void;
 }) {
   return (
-    <article className="grid grid-cols-[64px_1fr] gap-3 py-5 sm:grid-cols-[78px_1fr] sm:gap-5">
-      <time className="pt-1 font-mono text-sm tabular-nums">
+    <article
+      className={`grid grid-cols-[92px_1fr] gap-2 rounded-xl px-2 py-4 sm:grid-cols-[116px_1fr] sm:gap-4 sm:px-3 ${
+        slot.isDone && !editable ? "bg-emerald-50/80" : ""
+      }`}
+    >
+      <time className="pt-1 font-mono text-xs font-medium tabular-nums text-muted-foreground sm:text-sm">
         {slot.timeLabel}
       </time>
       <div className="min-w-0">
         <div className="flex min-h-7 items-start justify-between gap-3">
-          <h3 className="font-medium">{slot.defaultContent}</h3>
+          <h3 className="font-medium">{slot.defaultContent || "自由安排"}</h3>
           {!editable && (
             <button
               type="button"
-              className="pressable grid size-11 shrink-0 -translate-y-2 place-items-center rounded-sm focus-visible:outline-ring"
+              className={`pressable grid size-11 shrink-0 -translate-y-2 place-items-center rounded-full focus-visible:outline-ring ${
+                slot.isDone
+                  ? "bg-emerald-500 text-white"
+                  : "text-primary/40 hover:bg-accent hover:text-primary"
+              }`}
               aria-label={
                 slot.isDone
                   ? `取消完成：${slot.defaultContent}`
@@ -243,9 +255,9 @@ function PlanSlotRow({
               onClick={onToggle}
             >
               {slot.isDone ? (
-                <Check aria-hidden="true" />
+                <Check className="size-5" aria-hidden="true" />
               ) : (
-                <Circle aria-hidden="true" />
+                <Circle className="size-5" aria-hidden="true" />
               )}
             </button>
           )}
@@ -256,11 +268,13 @@ function PlanSlotRow({
             onChange={event => onChange(event.target.value)}
             placeholder="留白，或写下这个时段的安排"
             aria-label={`${slot.timeLabel} ${slot.defaultContent}的计划`}
-            className="mt-2 min-h-20 resize-none rounded-sm border-foreground bg-transparent text-base shadow-none focus-visible:ring-ring"
+            className="mt-2 min-h-16 resize-none rounded-xl border-input bg-background text-base shadow-none focus-visible:ring-ring/30"
           />
         ) : (
           <p
-            className={`mt-2 whitespace-pre-wrap break-words ${slot.isDone ? "line-through" : ""}`}
+            className={`mt-1 whitespace-pre-wrap break-words text-sm leading-6 ${
+              slot.isDone ? "text-muted-foreground line-through" : ""
+            }`}
           >
             {slot.content || "未安排"}
           </p>

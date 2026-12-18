@@ -5,6 +5,7 @@ import { backlogRouter } from "./backlogRouter";
 import { goalsRouter } from "./goalsRouter";
 import { plansRouter } from "./plansRouter";
 import { settingsRouter } from "./settingsRouter";
+import { templateRouter } from "./templateRouter";
 
 export const appRouter = createRouter({
   ping: publicQuery.query(() => ({ ok: true, ts: Date.now() })),
@@ -14,6 +15,7 @@ export const appRouter = createRouter({
   goals: goalsRouter,
   plans: plansRouter,
   settings: settingsRouter,
+  template: templateRouter,
 });
 
 export type AppRouter = typeof appRouter;

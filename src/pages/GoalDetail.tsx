@@ -141,11 +141,11 @@ export default function GoalDetailPage() {
           </p>
         )}
         {detail.error && (
-          <div className="space-y-3 border-y-[1.5px] border-foreground py-6">
+          <div className="space-y-3 border-y-[1.5px] border-border py-6">
             <p>{detail.error.message}</p>
             <Button
               variant="outline"
-              className="pressable border-foreground"
+              className="pressable border-border"
               onClick={() => void detail.refetch()}
             >
               重试
@@ -155,7 +155,7 @@ export default function GoalDetailPage() {
 
         {goal && (
           <>
-            <div className="space-y-4 border-b-[1.5px] border-foreground pb-5">
+            <div className="surface-card space-y-4 p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-sm text-muted-foreground">
@@ -174,7 +174,7 @@ export default function GoalDetailPage() {
                 {goal.status === "active" && (
                   <Button
                     variant="outline"
-                    className="pressable min-h-11 shrink-0 border-foreground"
+                    className="pressable min-h-11 shrink-0 border-border"
                     onClick={() => {
                       setTitle(goal.title);
                       setDescription(goal.description ?? "");
@@ -194,7 +194,7 @@ export default function GoalDetailPage() {
                   <>
                     <Button
                       variant="outline"
-                      className="pressable min-h-11 border-foreground"
+                      className="pressable min-h-11 border-border"
                       disabled={setGoalStatus.isPending}
                       onClick={() => requestEndStatus("completed")}
                     >
@@ -203,7 +203,7 @@ export default function GoalDetailPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      className="pressable min-h-11 border-foreground"
+                      className="pressable min-h-11 border-border"
                       disabled={setGoalStatus.isPending}
                       onClick={() => requestEndStatus("abandoned")}
                     >
@@ -213,7 +213,7 @@ export default function GoalDetailPage() {
                 ) : (
                   <Button
                     variant="outline"
-                    className="pressable min-h-11 border-foreground"
+                    className="pressable min-h-11 border-border"
                     disabled={setGoalStatus.isPending}
                     onClick={() =>
                       setGoalStatus.mutate({ id: goal.id, status: "active" })
@@ -253,7 +253,7 @@ export default function GoalDetailPage() {
                       placeholder="添加子待办，一句话就可以"
                       aria-label="新增子待办"
                       maxLength={2000}
-                      className="min-h-11 rounded-sm border-foreground bg-transparent text-base shadow-none"
+                      className="min-h-11 rounded-sm border-border bg-transparent text-base shadow-none"
                     />
                     <Button
                       type="submit"
@@ -275,7 +275,7 @@ export default function GoalDetailPage() {
                         type="date"
                         value={newChildDue}
                         onChange={event => setNewChildDue(event.target.value)}
-                        className="min-h-11 w-auto rounded-sm border-foreground bg-transparent shadow-none"
+                        className="min-h-11 w-auto rounded-sm border-border bg-transparent shadow-none"
                       />
                     </div>
                   </details>
@@ -283,12 +283,12 @@ export default function GoalDetailPage() {
               )}
 
               {children.length === 0 && (
-                <p className="border-y-[1.5px] border-foreground py-8 text-muted-foreground">
+                <p className="border-y-[1.5px] border-border py-8 text-muted-foreground">
                   还没有子待办。目标可以只保留方向，不着急拆分。
                 </p>
               )}
               {children.length > 0 && (
-                <div className="divide-y-[1.5px] divide-foreground border-y-[1.5px] border-foreground">
+                <div className="surface-card divide-y px-4">
                   {children.map(child => (
                     <article
                       key={child.id}
@@ -335,7 +335,7 @@ export default function GoalDetailPage() {
                           </DropdownMenuTrigger>
                           <DropdownMenuContent
                             align="end"
-                            className="border-foreground bg-background"
+                            className="border-border bg-background"
                           >
                             <DropdownMenuItem
                               className="min-h-11 cursor-pointer"
@@ -376,7 +376,7 @@ export default function GoalDetailPage() {
                       ) : (
                         <Button
                           variant="outline"
-                          className="pressable min-h-11 shrink-0 border-foreground"
+                          className="pressable min-h-11 shrink-0 border-border"
                           disabled={setChildStatus.isPending}
                           onClick={() =>
                             setChildStatus.mutate({
@@ -399,7 +399,7 @@ export default function GoalDetailPage() {
       </div>
 
       <Dialog open={editingGoal} onOpenChange={setEditingGoal}>
-        <DialogContent className="border-foreground bg-background sm:max-w-lg">
+        <DialogContent className="border-border bg-background sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>编辑目标</DialogTitle>
             <DialogDescription>
@@ -427,7 +427,7 @@ export default function GoalDetailPage() {
                 onChange={event => setTitle(event.target.value)}
                 required
                 maxLength={200}
-                className="min-h-11 border-foreground bg-transparent"
+                className="min-h-11 border-border bg-transparent"
               />
             </div>
             <div className="space-y-2">
@@ -437,7 +437,7 @@ export default function GoalDetailPage() {
                 value={description}
                 onChange={event => setDescription(event.target.value)}
                 maxLength={2000}
-                className="min-h-20 resize-none border-foreground bg-transparent"
+                className="min-h-20 resize-none border-border bg-transparent"
               />
             </div>
             <div className="space-y-2">
@@ -449,14 +449,14 @@ export default function GoalDetailPage() {
                 max={2100}
                 value={targetYear}
                 onChange={event => setTargetYear(event.target.value)}
-                className="min-h-11 w-32 border-foreground bg-transparent"
+                className="min-h-11 w-32 border-border bg-transparent"
               />
             </div>
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="pressable min-h-11 border-border"
                 onClick={() => setEditingGoal(false)}
               >
                 取消
@@ -477,7 +477,7 @@ export default function GoalDetailPage() {
         open={pendingStatus !== null}
         onOpenChange={open => !open && setPendingStatus(null)}
       >
-        <DialogContent className="border-foreground bg-background sm:max-w-md">
+        <DialogContent className="border-border bg-background sm:max-w-md">
           <DialogHeader>
             <DialogTitle>存在未完成的子待办</DialogTitle>
             <DialogDescription>
@@ -490,7 +490,7 @@ export default function GoalDetailPage() {
           <DialogFooter>
             <Button
               variant="outline"
-              className="pressable min-h-11 border-foreground"
+              className="pressable min-h-11 border-border"
               onClick={() => setPendingStatus(null)}
             >
               取消
@@ -518,7 +518,7 @@ export default function GoalDetailPage() {
         open={editingChild !== null}
         onOpenChange={open => !open && setEditingChild(null)}
       >
-        <DialogContent className="border-foreground bg-background sm:max-w-lg">
+        <DialogContent className="border-border bg-background sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>编辑子待办</DialogTitle>
             <DialogDescription>
@@ -545,7 +545,7 @@ export default function GoalDetailPage() {
                 onChange={event => setChildContent(event.target.value)}
                 required
                 maxLength={2000}
-                className="min-h-11 border-foreground bg-transparent"
+                className="min-h-11 border-border bg-transparent"
               />
             </div>
             <div className="space-y-2">
@@ -555,14 +555,14 @@ export default function GoalDetailPage() {
                 type="date"
                 value={childDue}
                 onChange={event => setChildDue(event.target.value)}
-                className="min-h-11 border-foreground bg-transparent"
+                className="min-h-11 border-border bg-transparent"
               />
             </div>
             <DialogFooter>
               <Button
                 type="button"
                 variant="outline"
-                className="pressable min-h-11 border-foreground"
+                className="pressable min-h-11 border-border"
                 onClick={() => setEditingChild(null)}
               >
                 取消

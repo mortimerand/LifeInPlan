@@ -8,16 +8,20 @@ export default function Home({
   section?: "plan" | "backlog";
   day?: "today" | "tomorrow";
 }) {
+  if (section === "backlog") {
+    return (
+      <main className="min-h-0 flex-1">
+        <BacklogPanel standalone />
+      </main>
+    );
+  }
+
   return (
-    <main className="grid min-h-0 flex-1 md:grid-cols-2">
-      <div
-        className={`${section === "plan" ? "block" : "hidden"} min-h-0 md:block`}
-      >
+    <main className="grid min-h-0 flex-1 gap-5 overflow-y-auto p-4 md:grid-cols-2 md:overflow-hidden lg:p-6">
+      <div className="min-h-0">
         <DailyPlanPanel day={day} />
       </div>
-      <div
-        className={`${section === "backlog" ? "block" : "hidden"} min-h-0 md:block`}
-      >
+      <div className="hidden min-h-0 md:block">
         <BacklogPanel />
       </div>
     </main>
