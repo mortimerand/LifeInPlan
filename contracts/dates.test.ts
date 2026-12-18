@@ -1,0 +1,39 @@
+import { describe, expect, it } from "vitest";
+import {
+  addDays,
+  canEditPlanContent,
+  canTogglePlanSlot,
+  getPlanDateState,
+  isDateKey,
+  localDateKey,
+} from "./dates";
+
+describe("local plan dates", () => {
+  it("uses the user's timezone rather than the UTC calendar date", () => {
+    const instant = new Date("2026-12-17T16:00:00.000Z");
+    expect(localDateKey(instant, "Asia/Shanghai")).toBe("2026-12-18");
+    expect(localDateKey(instant, "UTC")).toBe("2026-12-17");
+  });
+
+  it("validates real YYYY-MM-DD dates", () => {
+    expect(isDateKey("2026-02-28")).toBe(true);
+    expect(isDateKey("2026-02-30")).toBe(false);
+    expect(isDateKey("18/12/2026")).toBe(false);
+  });
+
+  it("adds days across month and leap-year boundaries", () => {
+    expect(addDays("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
+    expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
+  });
+
+  it("enforces future/today/past write permissions", () => {
+    expect(getPlanDateState("2026-12-19", "2026-12-18")).toBe("future");
+    expect(getPlanDateState("2026-12-18", "2026-12-18")).toBe("today");
+    expect(getPlanDateState("2026-12-17", "2026-12-18")).toBe("past");
+    expect(canEditPlanContent("future")).toBe(true);
+    expect(canEditPlanContent("today")).toBe(false);
+    expect(canTogglePlanSlot("today")).toBe(true);
+    expect(canTogglePlanSlot("past")).toBe(false);
+  });
+});

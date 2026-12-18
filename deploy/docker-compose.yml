@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lifeinplan
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: lifeinplan
+    volumes:
+      - lifeinplan_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeinplan -d lifeinplan"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  migrate:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: postgresql://lifeinplan:${POSTGRES_PASSWORD}@db:5432/lifeinplan
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["npx", "drizzle-kit", "migrate"]
+
+  app:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://lifeinplan:${POSTGRES_PASSWORD}@db:5432/lifeinplan
+      PORT: 3000
+      TZ: Asia/Shanghai
+    ports:
+      - "3000:3000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  lifeinplan_pgdata:

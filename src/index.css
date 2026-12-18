@@ -1,0 +1,132 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primitive-honeydew: 0.985 0.014 140;
+    --primitive-charcoal: 0.34 0.012 145;
+    --primitive-sage: 0.91 0.025 140;
+    --primitive-sage-deep: 0.43 0.018 140;
+
+    --background: var(--primitive-honeydew);
+    --foreground: var(--primitive-charcoal);
+    --card: var(--primitive-honeydew);
+    --card-foreground: var(--primitive-charcoal);
+    --popover: var(--primitive-honeydew);
+    --popover-foreground: var(--primitive-charcoal);
+    --primary: var(--primitive-charcoal);
+    --primary-foreground: var(--primitive-honeydew);
+    --secondary: var(--primitive-sage);
+    --secondary-foreground: var(--primitive-charcoal);
+    --muted: var(--primitive-sage);
+    --muted-foreground: var(--primitive-sage-deep);
+    --accent: var(--primitive-sage);
+    --accent-foreground: var(--primitive-charcoal);
+    --destructive: var(--primitive-charcoal);
+    --destructive-foreground: var(--primitive-honeydew);
+    --border: var(--primitive-charcoal);
+    --input: var(--primitive-charcoal);
+    --ring: var(--primitive-charcoal);
+    --control-border: var(--primitive-charcoal);
+    --control-hover: var(--primitive-sage);
+    --radius: 0.25rem;
+    --sidebar-background: var(--primitive-honeydew);
+    --sidebar-foreground: var(--primitive-charcoal);
+    --sidebar-primary: var(--primitive-charcoal);
+    --sidebar-primary-foreground: var(--primitive-honeydew);
+    --sidebar-accent: var(--primitive-sage);
+    --sidebar-accent-foreground: var(--primitive-charcoal);
+    --sidebar-border: var(--primitive-charcoal);
+    --sidebar-ring: var(--primitive-charcoal);
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    background: oklch(var(--background));
+    color-scheme: light;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    min-width: 320px;
+    min-height: 100dvh;
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.65;
+  }
+
+  #root {
+    min-height: 100dvh;
+  }
+
+  button,
+  a,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:not(:disabled),
+  summary,
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  :focus-visible {
+    outline: 2px solid oklch(var(--ring));
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: oklch(var(--accent));
+    color: oklch(var(--accent-foreground));
+  }
+}
+
+@layer utilities {
+  .quiet-scroll {
+    scrollbar-width: none;
+    overscroll-behavior: contain;
+  }
+
+  .quiet-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .pressable {
+    transition: transform 150ms ease-out, opacity 150ms ease-out;
+  }
+
+  .pressable:active:not(:disabled) {
+    transform: scale(0.98);
+  }
+
+  .pressable:disabled {
+    transform: none;
+  }
+}
+
+@media (max-width: 767px) {
+  body {
+    font-size: 17px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
