@@ -39,13 +39,8 @@ function Brand() {
       <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-accent text-primary">
         <Feather className="size-5" aria-hidden="true" />
       </span>
-      <span>
-        <span className="block text-lg font-bold leading-none tracking-tight">
-          日常计划
-        </span>
-        <span className="mt-1 block text-xs text-muted-foreground">
-          LifeInPlan
-        </span>
+      <span className="text-lg font-bold leading-none tracking-tight">
+        LifeInPlan
       </span>
     </Link>
   );

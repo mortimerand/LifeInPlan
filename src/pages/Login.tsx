@@ -48,25 +48,15 @@ export default function LoginPage() {
           <span className="mx-auto grid size-20 place-items-center rounded-3xl bg-white/60 text-primary shadow-xl backdrop-blur">
             <Feather className="size-11" aria-hidden="true" />
           </span>
-          <h1 className="mt-8 text-4xl font-bold tracking-tight">日常计划</h1>
-          <p className="mt-3 text-lg text-muted-foreground">高效规划每一天</p>
-          <p className="mx-auto mt-8 max-w-md leading-7 text-muted-foreground">
-            写下明天，保留今天。计划不评价你，只保存曾经作出的选择与现实留下的反馈。
-          </p>
+          <h1 className="mt-8 text-4xl font-bold tracking-tight">LifeInPlan</h1>
         </div>
-        <p className="relative text-sm text-muted-foreground">
-          待办与日计划相互独立，未完成不会自动移到下一天。
-        </p>
       </section>
 
       <section className="flex items-center justify-center px-4 py-10 sm:px-8">
         <div className="w-full max-w-md">
           <div className="mb-8 flex items-center justify-center gap-3 lg:hidden">
             <Feather className="size-7 text-primary" aria-hidden="true" />
-            <div>
-              <h1 className="text-2xl font-bold">日常计划</h1>
-              <p className="text-sm text-muted-foreground">高效规划每一天</p>
-            </div>
+            <h1 className="text-2xl font-bold">LifeInPlan</h1>
           </div>
 
           <div className="surface-card p-6 sm:p-8">

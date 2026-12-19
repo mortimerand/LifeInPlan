@@ -30,3 +30,34 @@ export function validateTemplateSlotIds(
   if (ids.some(id => !existing.has(id))) return "时段不属于该模板";
   return null;
 }
+
+export function reconcileTomorrowPlanSlots(
+  existingTemplateSlots: { id: string; enabled: boolean }[],
+  existingPlanSlotIds: string[],
+  submittedSlots: { id?: string; enabled: boolean }[]
+) {
+  const planSlotByTemplate = new Map<string, string>();
+  existingTemplateSlots
+    .filter(slot => slot.enabled)
+    .forEach((slot, index) => {
+      const planSlotId = existingPlanSlotIds[index];
+      if (planSlotId) planSlotByTemplate.set(slot.id, planSlotId);
+    });
+
+  const retainedPlanSlotIds = new Set<string>();
+  const slots = submittedSlots
+    .map((slot, inputIndex) => ({ ...slot, inputIndex }))
+    .filter(slot => slot.enabled)
+    .map(slot => {
+      const planSlotId = slot.id ? planSlotByTemplate.get(slot.id) : undefined;
+      if (planSlotId) retainedPlanSlotIds.add(planSlotId);
+      return { inputIndex: slot.inputIndex, planSlotId };
+    });
+
+  return {
+    slots,
+    removedPlanSlotIds: existingPlanSlotIds.filter(
+      id => !retainedPlanSlotIds.has(id)
+    ),
+  };
+}

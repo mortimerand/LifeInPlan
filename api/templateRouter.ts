@@ -1,11 +1,18 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray } from "drizzle-orm";
 import { z } from "zod";
+import { addDays, localDateKey } from "@contracts/dates";
 import {
   normalizeTimeLabel,
+  reconcileTomorrowPlanSlots,
   validateTemplateSlotIds,
 } from "@contracts/templates";
-import { scheduleSlots, scheduleTemplates } from "@db/schema";
+import {
+  dailyPlans,
+  dailySlots,
+  scheduleSlots,
+  scheduleTemplates,
+} from "@db/schema";
 import { createRouter, authedQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 
@@ -93,6 +100,31 @@ export const templateRouter = createRouter({
         }
 
         const now = new Date();
+        const tomorrow = addDays(localDateKey(now, ctx.user.timezone), 1);
+        const [tomorrowPlan] = await tx
+          .select()
+          .from(dailyPlans)
+          .where(
+            and(
+              eq(dailyPlans.userId, ctx.user.id),
+              eq(dailyPlans.planDate, tomorrow)
+            )
+          )
+          .limit(1)
+          .for("update");
+        const tomorrowSlots = tomorrowPlan
+          ? await tx
+              .select()
+              .from(dailySlots)
+              .where(eq(dailySlots.planId, tomorrowPlan.id))
+              .orderBy(asc(dailySlots.sortOrder), asc(dailySlots.id))
+          : [];
+        const reconciliation = reconcileTomorrowPlanSlots(
+          existingSlots,
+          tomorrowSlots.map(slot => slot.id),
+          input.slots
+        );
+
         for (const [index, slot] of existingSlots.entries()) {
           await tx
             .update(scheduleSlots)
@@ -128,6 +160,63 @@ export const templateRouter = createRouter({
               templateId: template.id,
             });
           }
+        }
+        if (tomorrowPlan) {
+          for (const [index, slot] of tomorrowSlots.entries()) {
+            await tx
+              .update(dailySlots)
+              .set({ sortOrder: -(index + 1), updatedAt: now })
+              .where(
+                and(
+                  eq(dailySlots.id, slot.id),
+                  eq(dailySlots.planId, tomorrowPlan.id)
+                )
+              );
+          }
+          if (reconciliation.removedPlanSlotIds.length > 0) {
+            await tx
+              .delete(dailySlots)
+              .where(
+                and(
+                  eq(dailySlots.planId, tomorrowPlan.id),
+                  inArray(dailySlots.id, reconciliation.removedPlanSlotIds)
+                )
+              );
+          }
+          for (const [index, slot] of reconciliation.slots.entries()) {
+            const source = input.slots[slot.inputIndex];
+            const values = {
+              timeLabel: source.timeLabel,
+              defaultContent: source.defaultContent,
+              sortOrder: (index + 1) * 10,
+              updatedAt: now,
+            };
+            if (slot.planSlotId) {
+              await tx
+                .update(dailySlots)
+                .set(values)
+                .where(
+                  and(
+                    eq(dailySlots.id, slot.planSlotId),
+                    eq(dailySlots.planId, tomorrowPlan.id)
+                  )
+                );
+            } else {
+              await tx.insert(dailySlots).values({
+                ...values,
+                planId: tomorrowPlan.id,
+              });
+            }
+          }
+          await tx
+            .update(dailyPlans)
+            .set({ updatedAt: now })
+            .where(
+              and(
+                eq(dailyPlans.id, tomorrowPlan.id),
+                eq(dailyPlans.userId, ctx.user.id)
+              )
+            );
         }
         await tx
           .update(scheduleTemplates)

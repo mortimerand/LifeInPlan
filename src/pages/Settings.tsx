@@ -2,7 +2,6 @@ import { useState } from "react";
 import {
   CalendarClock,
   ChevronRight,
-  Info,
   LogOut,
   SlidersHorizontal,
   UserRound,
@@ -144,19 +143,6 @@ export default function SettingsPage() {
             {settings.error.message}
           </p>
         )}
-
-        <section className="surface-card flex gap-3 p-5" aria-label="关于">
-          <Info
-            className="mt-0.5 size-5 shrink-0 text-primary"
-            aria-hidden="true"
-          />
-          <div>
-            <h2 className="font-medium">关于 LifeInPlan</h2>
-            <p className="mt-2 text-sm leading-6 text-muted-foreground">
-              写下明天，保留今天。待办与日计划相互独立，未完成不会自动移到下一天；完成与放弃都保留记录，不提供删除。
-            </p>
-          </div>
-        </section>
 
         <Button
           variant="outline"

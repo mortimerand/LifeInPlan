@@ -28,7 +28,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icons/favicon.ico", "icons/apple-touch-icon.png"],
       manifest: {
-        name: "LifeInPlan · 写下明天，保留今天",
+        name: "LifeInPlan",
         short_name: "LifeInPlan",
         description: "由待办和日计划组成的个人日常计划工具",
         lang: "zh-CN",
