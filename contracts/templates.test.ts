@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   normalizeTimeLabel,
-  reconcileTomorrowPlanSlots,
+  reconcileFuturePlanSlots,
   timeLabelParts,
   validateTemplateSlotIds,
 } from "./templates";
@@ -34,9 +34,9 @@ describe("schedule template rules", () => {
     expect(validateTemplateSlotIds(["a"], ["a", "b"])).toBe("时段不属于该模板");
   });
 
-  it("keeps tomorrow's plan slot identities when template slots are reordered", () => {
+  it("keeps future plan slot identities when template slots are reordered", () => {
     expect(
-      reconcileTomorrowPlanSlots(
+      reconcileFuturePlanSlots(
         [
           { id: "template-a", enabled: true },
           { id: "template-b", enabled: true },
@@ -56,9 +56,9 @@ describe("schedule template rules", () => {
     });
   });
 
-  it("adds enabled slots to tomorrow and removes disabled slots", () => {
+  it("adds enabled slots to future plans and removes disabled slots", () => {
     expect(
-      reconcileTomorrowPlanSlots(
+      reconcileFuturePlanSlots(
         [
           { id: "template-a", enabled: true },
           { id: "template-b", enabled: true },

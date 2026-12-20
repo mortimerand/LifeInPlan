@@ -181,7 +181,7 @@ export function DailyPlanPanel({ day }: { day: "today" | "tomorrow" }) {
         )}
 
         {plan && (
-          <div className="space-y-1">
+          <div className="divide-y divide-border/80">
             {plan.slots.map(slot => (
               <PlanSlotRow
                 key={slot.id}
@@ -227,7 +227,7 @@ function PlanSlotRow({
 }) {
   return (
     <article
-      className={`grid grid-cols-[92px_1fr] gap-2 rounded-xl px-2 py-4 sm:grid-cols-[116px_1fr] sm:gap-4 sm:px-3 ${
+      className={`grid grid-cols-[92px_1fr] gap-2 px-3 py-5 first:pt-3 last:pb-3 sm:grid-cols-[116px_1fr] sm:gap-4 sm:px-4 ${
         slot.isDone && !editable ? "bg-emerald-50/80" : ""
       }`}
     >

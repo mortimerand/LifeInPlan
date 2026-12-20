@@ -91,7 +91,7 @@ export default function TemplateSettingsPage() {
         utils.template.getDefault.invalidate(),
         utils.plans.getOrCreate.invalidate(),
       ]);
-      toast.success("固定时段模板与明天计划已保存");
+      toast.success("固定时段模板已保存，后续日计划已更新");
     },
     onError: error => toast.error(error.message),
   });
@@ -140,7 +140,7 @@ export default function TemplateSettingsPage() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">固定时段模板</h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              编辑明天的固定时段；今天和过去的计划保持不变。
+              设置每天使用的固定时段，从明天起应用到后续日计划。
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -290,7 +290,7 @@ export default function TemplateSettingsPage() {
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {dirty
             ? "有尚未保存的修改。已有时段只能停用，不能删除。"
-            : "保存后同步更新明天计划，已填写的时段内容会保留。"}
+            : "保存后更新后续日计划；今天和过去保持不变。"}
         </p>
       </div>
 

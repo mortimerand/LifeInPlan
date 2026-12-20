@@ -1,10 +1,10 @@
 import { TRPCError } from "@trpc/server";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
 import { z } from "zod";
-import { addDays, localDateKey } from "@contracts/dates";
+import { localDateKey } from "@contracts/dates";
 import {
   normalizeTimeLabel,
-  reconcileTomorrowPlanSlots,
+  reconcileFuturePlanSlots,
   validateTemplateSlotIds,
 } from "@contracts/templates";
 import {
@@ -100,30 +100,18 @@ export const templateRouter = createRouter({
         }
 
         const now = new Date();
-        const tomorrow = addDays(localDateKey(now, ctx.user.timezone), 1);
-        const [tomorrowPlan] = await tx
+        const today = localDateKey(now, ctx.user.timezone);
+        const futurePlans = await tx
           .select()
           .from(dailyPlans)
           .where(
             and(
               eq(dailyPlans.userId, ctx.user.id),
-              eq(dailyPlans.planDate, tomorrow)
+              gt(dailyPlans.planDate, today)
             )
           )
-          .limit(1)
+          .orderBy(asc(dailyPlans.planDate))
           .for("update");
-        const tomorrowSlots = tomorrowPlan
-          ? await tx
-              .select()
-              .from(dailySlots)
-              .where(eq(dailySlots.planId, tomorrowPlan.id))
-              .orderBy(asc(dailySlots.sortOrder), asc(dailySlots.id))
-          : [];
-        const reconciliation = reconcileTomorrowPlanSlots(
-          existingSlots,
-          tomorrowSlots.map(slot => slot.id),
-          input.slots
-        );
 
         for (const [index, slot] of existingSlots.entries()) {
           await tx
@@ -161,15 +149,25 @@ export const templateRouter = createRouter({
             });
           }
         }
-        if (tomorrowPlan) {
-          for (const [index, slot] of tomorrowSlots.entries()) {
+        for (const futurePlan of futurePlans) {
+          const futureSlots = await tx
+            .select()
+            .from(dailySlots)
+            .where(eq(dailySlots.planId, futurePlan.id))
+            .orderBy(asc(dailySlots.sortOrder), asc(dailySlots.id));
+          const reconciliation = reconcileFuturePlanSlots(
+            existingSlots,
+            futureSlots.map(slot => slot.id),
+            input.slots
+          );
+          for (const [index, slot] of futureSlots.entries()) {
             await tx
               .update(dailySlots)
               .set({ sortOrder: -(index + 1), updatedAt: now })
               .where(
                 and(
                   eq(dailySlots.id, slot.id),
-                  eq(dailySlots.planId, tomorrowPlan.id)
+                  eq(dailySlots.planId, futurePlan.id)
                 )
               );
           }
@@ -178,7 +176,7 @@ export const templateRouter = createRouter({
               .delete(dailySlots)
               .where(
                 and(
-                  eq(dailySlots.planId, tomorrowPlan.id),
+                  eq(dailySlots.planId, futurePlan.id),
                   inArray(dailySlots.id, reconciliation.removedPlanSlotIds)
                 )
               );
@@ -198,13 +196,13 @@ export const templateRouter = createRouter({
                 .where(
                   and(
                     eq(dailySlots.id, slot.planSlotId),
-                    eq(dailySlots.planId, tomorrowPlan.id)
+                    eq(dailySlots.planId, futurePlan.id)
                   )
                 );
             } else {
               await tx.insert(dailySlots).values({
                 ...values,
-                planId: tomorrowPlan.id,
+                planId: futurePlan.id,
               });
             }
           }
@@ -213,7 +211,7 @@ export const templateRouter = createRouter({
             .set({ updatedAt: now })
             .where(
               and(
-                eq(dailyPlans.id, tomorrowPlan.id),
+                eq(dailyPlans.id, futurePlan.id),
                 eq(dailyPlans.userId, ctx.user.id)
               )
             );

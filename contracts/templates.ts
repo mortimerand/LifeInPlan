@@ -31,7 +31,7 @@ export function validateTemplateSlotIds(
   return null;
 }
 
-export function reconcileTomorrowPlanSlots(
+export function reconcileFuturePlanSlots(
   existingTemplateSlots: { id: string; enabled: boolean }[],
   existingPlanSlotIds: string[],
   submittedSlots: { id?: string; enabled: boolean }[]
