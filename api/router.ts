@@ -4,6 +4,7 @@ import { authRouter } from "./authRouter";
 import { backlogRouter } from "./backlogRouter";
 import { goalsRouter } from "./goalsRouter";
 import { plansRouter } from "./plansRouter";
+import { routinesRouter } from "./routinesRouter";
 import { settingsRouter } from "./settingsRouter";
 import { templateRouter } from "./templateRouter";
 
@@ -14,6 +15,7 @@ export const appRouter = createRouter({
   backlog: backlogRouter,
   goals: goalsRouter,
   plans: plansRouter,
+  routines: routinesRouter,
   settings: settingsRouter,
   template: templateRouter,
 });

@@ -9,6 +9,8 @@ import GoalsPage from "@/pages/Goals";
 import Home from "@/pages/Home";
 import LoginPage from "@/pages/Login";
 import NotFound from "@/pages/NotFound";
+import RoutineDetailPage from "@/pages/RoutineDetail";
+import RoutinesPage from "@/pages/Routines";
 import SettingsPage from "@/pages/Settings";
 import TemplateSettingsPage from "@/pages/TemplateSettings";
 
@@ -50,6 +52,8 @@ export default function App() {
           />
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/goals/:id" element={<GoalDetailPage />} />
+          <Route path="/routines" element={<RoutinesPage />} />
+          <Route path="/routines/:id" element={<RoutineDetailPage />} />
           <Route path="/archive" element={<ArchivePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="/settings/template" element={<TemplateSettingsPage />} />

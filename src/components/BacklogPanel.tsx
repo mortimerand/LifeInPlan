@@ -8,6 +8,7 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
+  Repeat2,
 } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
@@ -415,7 +416,7 @@ function BacklogRow({
         <p className="whitespace-pre-wrap break-words leading-relaxed">
           {item.content}
         </p>
-        {(item.goalTitle || item.dueDate) && (
+        {(item.goalTitle || item.routineTitle || item.dueDate) && (
           <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {item.goalTitle && (
               <span className="inline-flex items-center gap-1">
@@ -423,7 +424,13 @@ function BacklogRow({
                 {item.goalTitle}
               </span>
             )}
-            {item.dueDate && (
+            {item.routineTitle && (
+              <span className="inline-flex items-center gap-1">
+                <Repeat2 className="size-3" aria-hidden="true" />
+                {item.routineTitle} · {item.routineDate}
+              </span>
+            )}
+            {item.dueDate && !item.routineTitle && (
               <span className="inline-flex items-center gap-1">
                 <CalendarDays className="size-3" aria-hidden="true" />
                 {item.dueDate}

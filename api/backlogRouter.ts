@@ -2,13 +2,20 @@ import { and, asc, count, desc, eq, max, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { partitionBacklog } from "@contracts/backlog";
-import { isDateKey } from "@contracts/dates";
+import { isDateKey, localDateKey } from "@contracts/dates";
 import {
   DEFAULT_VISIBLE_LIMIT,
   ITEM_STATUSES,
   type ItemStatus,
 } from "@contracts/types";
-import { backlogItems, goals, userSettings } from "@db/schema";
+import {
+  backlogItems,
+  goals,
+  routineDates,
+  routineRules,
+  userSettings,
+} from "@db/schema";
+import { generateTodayQuietly } from "./lib/routines";
 import { createRouter, authedQuery } from "./middleware";
 import { getDb } from "./queries/connection";
 
@@ -27,12 +34,23 @@ async function visibleLimitFor(userId: string): Promise<number> {
 
 export const backlogRouter = createRouter({
   list: authedQuery.query(async ({ ctx }) => {
+    await generateTodayQuietly(
+      ctx.user.id,
+      localDateKey(new Date(), ctx.user.timezone)
+    );
     const db = getDb();
     const [items, visibleLimit] = await Promise.all([
       db
-        .select({ item: backlogItems, goalTitle: goals.title })
+        .select({
+          item: backlogItems,
+          goalTitle: goals.title,
+          routineTitle: routineRules.title,
+          routineDate: routineDates.scheduledDate,
+        })
         .from(backlogItems)
         .leftJoin(goals, eq(backlogItems.goalId, goals.id))
+        .leftJoin(routineDates, eq(backlogItems.routineDateId, routineDates.id))
+        .leftJoin(routineRules, eq(routineDates.routineId, routineRules.id))
         .where(
           and(
             eq(backlogItems.userId, ctx.user.id),
@@ -43,7 +61,12 @@ export const backlogRouter = createRouter({
       visibleLimitFor(ctx.user.id),
     ]);
     return partitionBacklog(
-      items.map(row => ({ ...row.item, goalTitle: row.goalTitle })),
+      items.map(row => ({
+        ...row.item,
+        goalTitle: row.goalTitle,
+        routineTitle: row.routineTitle,
+        routineDate: row.routineDate,
+      })),
       visibleLimit
     );
   }),

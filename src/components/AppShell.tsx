@@ -6,6 +6,7 @@ import {
   Flag,
   ListTodo,
   LogOut,
+  Repeat2,
   Settings,
 } from "lucide-react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router";
@@ -25,6 +26,7 @@ const NAV_ITEMS = [
   { to: "/plan/today", label: "日计划", icon: BookOpen, match: "/plan" },
   { to: "/backlog", label: "待办", icon: ListTodo, match: "/backlog" },
   { to: "/goals", label: "目标", icon: Flag, match: "/goals" },
+  { to: "/routines", label: "惯例", icon: Repeat2, match: "/routines" },
   { to: "/archive", label: "归档", icon: Archive, match: "/archive" },
   { to: "/settings", label: "设置", icon: Settings, match: "/settings" },
 ] as const;
@@ -147,6 +149,12 @@ export function AppShell() {
                   <Link to="/goals">
                     <Flag aria-hidden="true" />
                     目标
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="min-h-11 cursor-pointer">
+                  <Link to="/routines">
+                    <Repeat2 aria-hidden="true" />
+                    惯例
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem
