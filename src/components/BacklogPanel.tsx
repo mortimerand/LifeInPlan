@@ -1,10 +1,13 @@
 import { useState } from "react";
 import {
+  ArrowDown,
   ArrowRight,
+  ArrowUp,
   CalendarDays,
   Check,
   Circle,
   Flag,
+  GripVertical,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -12,6 +15,11 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
+import {
+  moveBacklogItem,
+  moveBacklogItemByOffset,
+  partitionBacklog,
+} from "@contracts/backlog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -43,6 +51,7 @@ export function BacklogPanel({ standalone = false }: { standalone?: boolean }) {
   const [editContent, setEditContent] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
   const [abandoning, setAbandoning] = useState<BacklogItem | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
   const list = trpc.backlog.list.useQuery();
 
   const refresh = async () => {
@@ -88,6 +97,37 @@ export function BacklogPanel({ standalone = false }: { standalone?: boolean }) {
     onError: error => toast.error(error.message),
   });
 
+  const reorder = trpc.backlog.reorder.useMutation({
+    onMutate: async variables => {
+      await utils.backlog.list.cancel();
+      const previous = utils.backlog.list.getData();
+      utils.backlog.list.setData(undefined, current => {
+        if (!current) return current;
+        const byId = new Map(
+          [...current.visibleItems, ...current.remainingItems].map(item => [
+            item.id,
+            item,
+          ])
+        );
+        const ordered = variables.itemIds.map(id => byId.get(id)!);
+        return {
+          ...current,
+          ...partitionBacklog(ordered, current.visibleLimit),
+        };
+      });
+      return { previous };
+    },
+    onError: (error, _, context) => {
+      utils.backlog.list.setData(undefined, context?.previous);
+      toast.error(error.message);
+    },
+    onSuccess: () => toast.success("待办顺序已保存"),
+    onSettled: async () => {
+      setDraggingId(null);
+      await utils.backlog.list.invalidate();
+    },
+  });
+
   const openEdit = (item: BacklogItem) => {
     setEditing(item);
     setEditContent(item.content);
@@ -98,17 +138,41 @@ export function BacklogPanel({ standalone = false }: { standalone?: boolean }) {
     setStatus.mutate({ id, status });
   };
 
+  const orderedItems = list.data
+    ? [...list.data.visibleItems, ...list.data.remainingItems]
+    : [];
+  const orderedIds = orderedItems.map(item => item.id);
+
   const itemsList = (items: BacklogItem[]) => (
     <div className="divide-y">
-      {items.map(item => (
-        <BacklogRow
-          key={item.id}
-          item={item}
-          onEdit={openEdit}
-          onAbandon={setAbandoning}
-          onComplete={() => changeStatus(item.id, "completed")}
-        />
-      ))}
+      {items.map(item => {
+        const itemIndex = orderedIds.indexOf(item.id);
+        return (
+          <BacklogRow
+            key={item.id}
+            item={item}
+            itemIndex={itemIndex}
+            itemCount={orderedIds.length}
+            dragging={draggingId === item.id}
+            reordering={reorder.isPending}
+            onDragStart={() => setDraggingId(item.id)}
+            onDragEnd={() => setDraggingId(null)}
+            onDrop={sourceId =>
+              reorder.mutate({
+                itemIds: moveBacklogItem(orderedIds, sourceId, item.id),
+              })
+            }
+            onMove={offset =>
+              reorder.mutate({
+                itemIds: moveBacklogItemByOffset(orderedIds, item.id, offset),
+              })
+            }
+            onEdit={openEdit}
+            onAbandon={setAbandoning}
+            onComplete={() => changeStatus(item.id, "completed")}
+          />
+        );
+      })}
     </div>
   );
 
@@ -393,17 +457,62 @@ export function BacklogPanel({ standalone = false }: { standalone?: boolean }) {
 
 function BacklogRow({
   item,
+  itemIndex,
+  itemCount,
+  dragging,
+  reordering,
+  onDragStart,
+  onDragEnd,
+  onDrop,
+  onMove,
   onEdit,
   onAbandon,
   onComplete,
 }: {
   item: BacklogItem;
+  itemIndex: number;
+  itemCount: number;
+  dragging: boolean;
+  reordering: boolean;
+  onDragStart: () => void;
+  onDragEnd: () => void;
+  onDrop: (sourceId: string) => void;
+  onMove: (offset: -1 | 1) => void;
   onEdit: (item: BacklogItem) => void;
   onAbandon: (item: BacklogItem) => void;
   onComplete: () => void;
 }) {
   return (
-    <article className="flex min-h-16 items-start gap-2 py-3">
+    <article
+      className={`flex min-h-16 items-start gap-2 py-3 transition-colors ${
+        dragging ? "bg-accent/60" : ""
+      }`}
+      onDragOver={event => {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+      }}
+      onDrop={event => {
+        event.preventDefault();
+        const sourceId = event.dataTransfer.getData("text/plain");
+        if (sourceId) onDrop(sourceId);
+      }}
+    >
+      <button
+        type="button"
+        draggable={!reordering}
+        className="grid size-11 shrink-0 cursor-grab place-items-center rounded-xl text-muted-foreground transition-colors hover:bg-accent hover:text-primary focus-visible:outline-ring active:cursor-grabbing disabled:cursor-wait"
+        aria-label={`拖动排序：${item.content}`}
+        title="拖动调整顺序"
+        disabled={reordering}
+        onDragStart={event => {
+          event.dataTransfer.effectAllowed = "move";
+          event.dataTransfer.setData("text/plain", item.id);
+          onDragStart();
+        }}
+        onDragEnd={onDragEnd}
+      >
+        <GripVertical className="size-5" aria-hidden="true" />
+      </button>
       <button
         type="button"
         className="pressable grid size-11 shrink-0 place-items-center rounded-full text-primary/45 transition-colors hover:bg-accent hover:text-primary focus-visible:outline-ring"
@@ -454,6 +563,22 @@ function BacklogRow({
           align="end"
           className="rounded-xl border bg-popover p-1.5 shadow-xl"
         >
+          <DropdownMenuItem
+            className="min-h-11 cursor-pointer rounded-lg"
+            disabled={reordering || itemIndex <= 0}
+            onSelect={() => onMove(-1)}
+          >
+            <ArrowUp aria-hidden="true" />
+            上移
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className="min-h-11 cursor-pointer rounded-lg"
+            disabled={reordering || itemIndex === itemCount - 1}
+            onSelect={() => onMove(1)}
+          >
+            <ArrowDown aria-hidden="true" />
+            下移
+          </DropdownMenuItem>
           <DropdownMenuItem
             className="min-h-11 cursor-pointer rounded-lg"
             onSelect={() => onEdit(item)}

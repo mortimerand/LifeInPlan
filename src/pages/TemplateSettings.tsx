@@ -10,7 +10,13 @@ import {
 } from "lucide-react";
 import { Link } from "react-router";
 import { toast } from "sonner";
-import { normalizeTimeLabel, timeLabelParts } from "@contracts/templates";
+import {
+  DEFAULT_SLOT_COLOR,
+  normalizeTimeLabel,
+  SLOT_COLORS,
+  timeLabelParts,
+  type SlotColor,
+} from "@contracts/templates";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -24,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { trpc, type RouterOutputs } from "@/providers/trpc";
+import { slotColorMeta } from "@/lib/slot-colors";
 
 type Template = NonNullable<RouterOutputs["template"]["getDefault"]>;
 type DraftSlot = {
@@ -32,6 +39,7 @@ type DraftSlot = {
   start: string;
   end: string;
   defaultContent: string;
+  color: SlotColor;
   enabled: boolean;
 };
 
@@ -41,6 +49,7 @@ function toDraft(slot: Template["slots"][number]): DraftSlot {
     id: slot.id,
     ...timeLabelParts(slot.timeLabel),
     defaultContent: slot.defaultContent,
+    color: slot.color,
     enabled: slot.enabled,
   };
 }
@@ -51,6 +60,7 @@ function comparable(slots: DraftSlot[]) {
     start: slot.start,
     end: slot.end,
     defaultContent: slot.defaultContent,
+    color: slot.color,
     enabled: slot.enabled,
   }));
 }
@@ -120,6 +130,7 @@ export default function TemplateSettingsPage() {
         id: slot.id,
         timeLabel: labelFor(slot),
         defaultContent: slot.defaultContent,
+        color: slot.color,
         enabled: slot.enabled,
       })),
     });
@@ -169,6 +180,9 @@ export default function TemplateSettingsPage() {
                   start: "",
                   end: "",
                   defaultContent: "",
+                  color:
+                    SLOT_COLORS[slots.length % SLOT_COLORS.length] ??
+                    DEFAULT_SLOT_COLOR,
                   enabled: true,
                 })
               }
@@ -210,8 +224,10 @@ export default function TemplateSettingsPage() {
             {slots.map((slot, index) => (
               <article
                 key={slot.key}
-                className={`flex flex-wrap items-center gap-2 border-b px-3 py-3 last:border-b-0 sm:flex-nowrap sm:gap-3 sm:px-5 ${
-                  slot.enabled ? "" : "bg-muted/35 text-muted-foreground"
+                className={`flex flex-wrap items-center gap-2 border-b border-l-4 px-3 py-3 last:border-b-0 sm:flex-nowrap sm:gap-3 sm:px-5 ${slotColorMeta[slot.color].border} ${
+                  slot.enabled
+                    ? slotColorMeta[slot.color].surface
+                    : "bg-muted/35 text-muted-foreground"
                 }`}
               >
                 <GripVertical
@@ -219,7 +235,9 @@ export default function TemplateSettingsPage() {
                   aria-hidden="true"
                 />
                 <div className="flex min-w-0 flex-1 items-center gap-3">
-                  <time className="w-32 shrink-0 font-mono text-sm font-medium tabular-nums">
+                  <time
+                    className={`w-32 shrink-0 font-mono text-sm font-medium tabular-nums ${slotColorMeta[slot.color].text}`}
+                  >
                     {labelFor(slot)}
                   </time>
                   <p className="min-w-0 flex-1 break-words text-sm sm:text-base">
@@ -361,6 +379,38 @@ export default function TemplateSettingsPage() {
                   />
                 </div>
               </div>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-medium">时段颜色</legend>
+                <div className="grid grid-cols-3 gap-2">
+                  {SLOT_COLORS.map(color => {
+                    const meta = slotColorMeta[color];
+                    const selected = editing.color === color;
+                    return (
+                      <button
+                        key={color}
+                        type="button"
+                        className={`flex min-h-11 items-center justify-center gap-2 rounded-xl border bg-background px-2 text-sm transition-all focus-visible:outline-ring ${
+                          selected
+                            ? `ring-2 ring-offset-2 ${meta.selected}`
+                            : "hover:bg-accent"
+                        }`}
+                        aria-pressed={selected}
+                        onClick={() =>
+                          setEditing(current =>
+                            current ? { ...current, color } : null
+                          )
+                        }
+                      >
+                        <span
+                          className={`size-3 rounded-full ${meta.swatch}`}
+                          aria-hidden="true"
+                        />
+                        {meta.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
               <div className="space-y-2">
                 <Label htmlFor="slot-content">默认安排（可留白）</Label>
                 <Input

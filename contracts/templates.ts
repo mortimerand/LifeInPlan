@@ -1,3 +1,14 @@
+export const SLOT_COLORS = [
+  "violet",
+  "blue",
+  "emerald",
+  "amber",
+  "rose",
+  "slate",
+] as const;
+export type SlotColor = (typeof SLOT_COLORS)[number];
+export const DEFAULT_SLOT_COLOR: SlotColor = "violet";
+
 const TIME = "(?:[01]\\d|2[0-3]):[0-5]\\d";
 const TIME_LABEL_PATTERN = new RegExp(`^${TIME}(?: – ${TIME})?$`);
 

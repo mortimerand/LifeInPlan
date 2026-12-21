@@ -6,6 +6,7 @@ import { addDays, formatChineseDate, localDateKey } from "@contracts/dates";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc, type RouterOutputs } from "@/providers/trpc";
+import { slotColorMeta } from "@/lib/slot-colors";
 
 type PlanSlot = NonNullable<
   RouterOutputs["plans"]["getOrCreate"]["plan"]
@@ -225,13 +226,16 @@ function PlanSlotRow({
   onChange: (value: string) => void;
   onToggle: () => void;
 }) {
+  const color = slotColorMeta[slot.color];
   return (
     <article
-      className={`grid grid-cols-[92px_1fr] gap-2 px-3 py-5 first:pt-3 last:pb-3 sm:grid-cols-[116px_1fr] sm:gap-4 sm:px-4 ${
-        slot.isDone && !editable ? "bg-emerald-50/80" : ""
+      className={`grid grid-cols-[92px_1fr] gap-2 border-l-4 px-3 py-5 first:pt-3 last:pb-3 sm:grid-cols-[116px_1fr] sm:gap-4 sm:px-4 ${color.border} ${
+        slot.isDone && !editable ? "bg-emerald-50/80" : color.surface
       }`}
     >
-      <time className="pt-1 font-mono text-xs font-medium tabular-nums text-muted-foreground sm:text-sm">
+      <time
+        className={`pt-1 font-mono text-xs font-medium tabular-nums sm:text-sm ${color.text}`}
+      >
         {slot.timeLabel}
       </time>
       <div className="min-w-0">

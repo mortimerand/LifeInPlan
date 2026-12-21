@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import { SLOT_COLORS } from "@contracts/templates";
 import {
   boolean,
   check,
@@ -24,6 +25,8 @@ export const routineRunReasonEnum = pgEnum("routine_run_reason", [
   "scheduled",
   "recovery",
 ]);
+
+export const slotColorEnum = pgEnum("slot_color", SLOT_COLORS);
 
 const createdAt = () =>
   timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
@@ -219,6 +222,7 @@ export const scheduleSlots = pgTable(
       .references(() => scheduleTemplates.id),
     timeLabel: varchar("time_label", { length: 32 }).notNull(),
     defaultContent: text("default_content").notNull(),
+    color: slotColorEnum("color").default("violet").notNull(),
     sortOrder: integer("sort_order").notNull(),
     enabled: boolean("enabled").default(true).notNull(),
     createdAt: createdAt(),
@@ -261,6 +265,7 @@ export const dailySlots = pgTable(
     timeLabel: varchar("time_label", { length: 32 }).notNull(),
     defaultContent: text("default_content").notNull(),
     content: text("content").default("").notNull(),
+    color: slotColorEnum("color").default("violet").notNull(),
     isDone: boolean("is_done").default(false).notNull(),
     sortOrder: integer("sort_order").notNull(),
     createdAt: createdAt(),

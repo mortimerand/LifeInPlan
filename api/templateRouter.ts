@@ -5,6 +5,7 @@ import { localDateKey } from "@contracts/dates";
 import {
   normalizeTimeLabel,
   reconcileFuturePlanSlots,
+  SLOT_COLORS,
   validateTemplateSlotIds,
 } from "@contracts/templates";
 import {
@@ -28,6 +29,7 @@ const slotInputSchema = z.object({
   id: z.uuid().optional(),
   timeLabel: timeLabelSchema,
   defaultContent: z.string().trim().max(200, "默认安排最多 200 字"),
+  color: z.enum(SLOT_COLORS),
   enabled: z.boolean(),
 });
 
@@ -128,6 +130,7 @@ export const templateRouter = createRouter({
           const values = {
             timeLabel: slot.timeLabel,
             defaultContent: slot.defaultContent,
+            color: slot.color,
             enabled: slot.enabled,
             sortOrder: (index + 1) * 10,
             updatedAt: now,
@@ -186,6 +189,7 @@ export const templateRouter = createRouter({
             const values = {
               timeLabel: source.timeLabel,
               defaultContent: source.defaultContent,
+              color: source.color,
               sortOrder: (index + 1) * 10,
               updatedAt: now,
             };

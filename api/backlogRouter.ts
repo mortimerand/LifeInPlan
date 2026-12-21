@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, max, ne } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { partitionBacklog } from "@contracts/backlog";
+import { partitionBacklog, validateBacklogReorder } from "@contracts/backlog";
 import { isDateKey, localDateKey } from "@contracts/dates";
 import {
   DEFAULT_VISIBLE_LIMIT,
@@ -178,6 +178,47 @@ export const backlogRouter = createRouter({
         });
       }
       return item;
+    }),
+
+  reorder: authedQuery
+    .input(
+      z.object({
+        itemIds: z.array(z.uuid()).min(1).max(5000),
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const db = getDb();
+      await db.transaction(async tx => {
+        const existing = await tx
+          .select({ id: backlogItems.id })
+          .from(backlogItems)
+          .where(
+            and(
+              eq(backlogItems.userId, ctx.user.id),
+              eq(backlogItems.status, "active")
+            )
+          )
+          .for("update");
+        const validationError = validateBacklogReorder(
+          existing.map(item => item.id),
+          input.itemIds
+        );
+        if (validationError) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: validationError,
+          });
+        }
+        for (const [index, id] of input.itemIds.entries()) {
+          await tx
+            .update(backlogItems)
+            .set({ sortOrder: (index + 1) * 10 })
+            .where(
+              and(eq(backlogItems.id, id), eq(backlogItems.userId, ctx.user.id))
+            );
+        }
+      });
+      return { ok: true };
     }),
 
   setStatus: authedQuery

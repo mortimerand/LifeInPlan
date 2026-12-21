@@ -18,6 +18,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { trpc } from "@/providers/trpc";
+import { slotColorMeta } from "@/lib/slot-colors";
 
 const FILTER_LABELS: Record<ArchiveFilter, string> = {
   all: "全部",
@@ -220,9 +221,11 @@ export default function ArchivePage() {
               {planQuery.data.plan.slots.map(slot => (
                 <article
                   key={slot.id}
-                  className="grid grid-cols-[56px_1fr] gap-3 py-4"
+                  className={`grid grid-cols-[56px_1fr] gap-3 border-l-4 px-3 py-4 ${slotColorMeta[slot.color].border} ${slotColorMeta[slot.color].surface}`}
                 >
-                  <time className="pt-0.5 font-mono text-sm tabular-nums">
+                  <time
+                    className={`pt-0.5 font-mono text-sm tabular-nums ${slotColorMeta[slot.color].text}`}
+                  >
                     {slot.timeLabel}
                   </time>
                   <div className="min-w-0">

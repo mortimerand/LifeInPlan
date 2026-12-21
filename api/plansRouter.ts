@@ -105,6 +105,7 @@ export const plansRouter = createRouter({
                 planId: created.id,
                 timeLabel: slot.timeLabel,
                 defaultContent: slot.defaultContent,
+                color: slot.color,
                 sortOrder: slot.sortOrder,
               }))
             );

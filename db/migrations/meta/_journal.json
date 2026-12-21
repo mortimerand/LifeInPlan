@@ -15,6 +15,13 @@
       "when": 1797588926187,
       "tag": "0001_wild_mephistopheles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797835425459,
+      "tag": "0002_slimy_skin",
+      "breakpoints": true
     }
   ]
 }

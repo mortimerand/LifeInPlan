@@ -5,14 +5,14 @@ networks:
 
 services:
   migrate:
-    image: ${LIFEINPLAN_IMAGE:-crpi-y5rh6sn9xvj90iw8.cn-shanghai.personal.cr.aliyuncs.com/trichubby/lifeinplan:20261221-slim}
+    image: ${LIFEINPLAN_IMAGE:-crpi-y5rh6sn9xvj90iw8.cn-shanghai.personal.cr.aliyuncs.com/trichubby/lifeinplan:20261221-colors-order}
     env_file: ../.env
     networks:
       - lifeinplan-net
     command: ["node", "dist/migrate.js"]
 
   app:
-    image: ${LIFEINPLAN_IMAGE:-crpi-y5rh6sn9xvj90iw8.cn-shanghai.personal.cr.aliyuncs.com/trichubby/lifeinplan:20261221-slim}
+    image: ${LIFEINPLAN_IMAGE:-crpi-y5rh6sn9xvj90iw8.cn-shanghai.personal.cr.aliyuncs.com/trichubby/lifeinplan:20261221-colors-order}
     env_file: ../.env
     networks:
       - lifeinplan-net
