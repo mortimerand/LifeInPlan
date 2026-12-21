@@ -97,7 +97,7 @@ Compose 会启动 PostgreSQL、先执行迁移，再启动网页与 API。数据
 npm run check   # TypeScript 类型检查
 npm run test    # 日期权限、视野边界与密码哈希测试
 npm run lint    # ESLint
-npm run build   # 网页生产构建与服务端 bundle
+npm run build   # 网页生产构建与服务端、迁移入口 bundle
 npm start       # 生产模式启动
 ```
 

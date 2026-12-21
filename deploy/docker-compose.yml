@@ -23,7 +23,7 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    command: ["npx", "drizzle-kit", "migrate"]
+    command: ["node", "dist/migrate.js"]
 
   app:
     build:

@@ -38,9 +38,9 @@ LifeInPlan（`lifeinplan`，私有 ESM 单仓库全栈 TypeScript 应用）是�
 - **运行环境**：Node.js 20+（Docker 基础镜像为 `node:20-bookworm-slim`），PostgreSQL 16+（Compose 使用 `postgres:17-alpine`）。
 - **前端**：React 19、Vite 7、React Router 7、Tailwind CSS 3、shadcn/ui（New York 风格，基于 Radix UI）、TanStack Query 5、`@trpc/react-query` 11、`superjson`、`sonner`、`lucide-react`、`vite-plugin-pwa`。
 - **服务端**：Hono 4、`@hono/node-server`、tRPC 11（Fetch adapter）、Zod 4。
-- **数据库**：PostgreSQL + Drizzle ORM（`postgres` 驱动，连接池 `max: 10`）、Drizzle Kit 迁移。
+- **数据库**：PostgreSQL + Drizzle ORM（`postgres` 驱动，连接池 `max: 10`）；Drizzle Kit 生成迁移，Drizzle ORM migrator 执行迁移。
 - **开发模式**：`npm run dev` 启动 Vite（端口 3000），`@hono/vite-dev-server` 将 `api/boot.ts` 挂载到 `/api/*`，其余路径回退到前端入口。
-- **生产模式**：`npm run build` 先执行 `vite build` 输出到 `dist/public`，再用 esbuild 将 `api/boot.ts` 打包为 ESM 的 `dist/boot.js`；`npm start` 运行 `dist/boot.js`，由 Hono 同时提供 `/api/*` 与 `dist/public` 静态资源（含 SPA fallback）。
+- **生产模式**：`npm run build` 先执行 `vite build` 输出到 `dist/public`，再用 esbuild 将 `api/boot.ts` 与 `db/migrate.ts` 分别打包为 ESM 的 `dist/boot.js` 和 `dist/migrate.js`；`npm start` 运行 `dist/boot.js`，由 Hono 同时提供 `/api/*` 与 `dist/public` 静态资源（含 SPA fallback）。生产容器迁移执行 `node dist/migrate.js`，运行镜像不包含 `node_modules`。
 - **子路径部署**：设置 `BASE_PATH`（如 `/lifeinplan`，默认空表示根路径）后，前端经 Vite `base` 与 `import.meta.env.BASE_URL`（Router `basename`、tRPC 与日志上报地址、PWA manifest）生效，Hono 的 `/api/*` 路由、静态文件 rewrite 与会话 Cookie `Path` 同步加前缀。构建与运行时需保持同一 `BASE_PATH`。
 - **可观测性**：`src/lib/logger.ts` 将浏览器日志批量发送到 `/api/log`（`api/lib/clientlog.ts`），与服务端 `api/lib/logger.ts` 一同写入 stdout 和本地日志文件（默认 `/tmp/kimi-logs/app.log`，8 MiB 上限）。`api/lib/requestcontext.ts` 通过 `AsyncLocalStorage` 关联 `X-Request-Id`，`api/lib/scrub.ts` 负责脱敏。
 
@@ -73,6 +73,7 @@ LifeInPlan（`lifeinplan`，私有 ESM 单仓库全栈 TypeScript 应用）是�
 ├─ db/
 │  ├─ schema.ts             Drizzle 数据模型（12 张表）
 │  ├─ migrations/           可审查 SQL 迁移
+│  ├─ migrate.ts            独立数据库迁移入口（开发经 tsx、生产经 esbuild 运行）
 │  ├─ seed.ts               可选开发账号种子脚本
 │  └─ relations.ts          关系定义占位（当前为空导出）
 ├─ deploy/
@@ -101,7 +102,7 @@ npm run dev                   # 开发服务：http://localhost:3000
 | `npm run test`        | 运行 Vitest 单元测试（`vitest run`）                                        |
 | `npm run lint`        | ESLint 检查                                                                 |
 | `npm run format`      | Prettier 全量格式化                                                         |
-| `npm run build`       | 构建前端到 `dist/public` 并打包服务端到 `dist/boot.js`                      |
+| `npm run build`       | 构建前端到 `dist/public`，打包服务端和迁移入口到 `dist/`                    |
 | `npm start`           | 生产模式启动（脚本使用 POSIX 写法 `NODE_ENV=production node dist/boot.js`） |
 | `npm run db:generate` | 修改 `db/schema.ts` 后生成新迁移                                            |
 | `npm run db:migrate`  | 应用 `db/migrations` 中的迁移                                               |
