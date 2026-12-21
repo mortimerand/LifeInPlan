@@ -5,22 +5,14 @@ networks:
 
 services:
   migrate:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-      args:
-        BASE_PATH: /lifeinplan
+    image: ${LIFEINPLAN_IMAGE:-crpi-y5rh6sn9xvj90iw8.cn-shanghai.personal.cr.aliyuncs.com/trichubby/lifeinplan:20261221-routines}
     env_file: ../.env
     networks:
       - lifeinplan-net
     command: ["npx", "drizzle-kit", "migrate"]
 
   app:
-    build:
-      context: ..
-      dockerfile: Dockerfile
-      args:
-        BASE_PATH: /lifeinplan
+    image: ${LIFEINPLAN_IMAGE:-crpi-y5rh6sn9xvj90iw8.cn-shanghai.personal.cr.aliyuncs.com/trichubby/lifeinplan:20261221-routines}
     env_file: ../.env
     networks:
       - lifeinplan-net
